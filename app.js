@@ -110,6 +110,7 @@ function home() {
       h('div.papers',
         paper('Paper 4', '100 questions in the style of DAMA’s practice exam.', () => QUESTIONS.filter(q => q.paper === '4').map(q => q.id)),
         paper('Paper 5', '100 questions, with close options and wider topic coverage.', () => QUESTIONS.filter(q => q.paper === '5').map(q => q.id)),
+        paper('Paper 6', '100 questions on parts of the DMBOK2 the other papers skip.', () => QUESTIONS.filter(q => q.paper === '6').map(q => q.id)),
         paper('Mixed paper', '100 questions drawn from the whole bank. It favours ones you have seen least.', mixedPaper))),
     h('section.sec.in.stack', h('h2', 'Drill a weak spot'),
       h('fieldset.seg', h('legend', 'Questions'), [['all', 'All questions'], ['missed', `Missed (${n('missed')})`], ['unseen', `Not seen yet (${n('unseen')})`], ['saved', `Saved (${n('saved')})`], ['neg', 'NOT and FALSE questions']].map(([v, a]) => radio('from', v, a, '', from, () => { from = v; upd(); }))),

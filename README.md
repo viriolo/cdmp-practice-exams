@@ -1,10 +1,10 @@
 # CDMP practice exams
 
-Timed practice for the CDMP Data Management Fundamentals exam. 230 original questions, each with an explanation and a DMBOK2 Revised page number.
+Timed practice for the CDMP Data Management Fundamentals exam. 330 original questions, each with an explanation and a DMBOK2 Revised page number.
 
 **Live app:** https://viriolo.github.io/cdmp-practice-exams/
 
-- Two full 100-question papers, plus a mixed paper drawn from the whole bank
+- Three full 100-question papers, plus a mixed paper drawn from the whole bank
 - 90 minutes, 110 minutes (ESL) or untimed study mode
 - Drills by topic, missed, saved or unseen questions
 - Scores by topic, history, and a backup file you can move between devices

@@ -9,7 +9,7 @@ for (const q of QUESTIONS) {
   if (!names.has(q.topic)) bad.push(`${q.id}: unknown topic ${q.topic}`);
   if (!q.q || !q.why || !(q.page > 0)) bad.push(`${q.id}: question, explanation or page is missing`);
 }
-for (const p of ['4', '5']) for (const t of TOPICS) {
+for (const p of ['4', '5', '6']) for (const t of TOPICS) {
   const n = QUESTIONS.filter(q => q.paper === p && q.topic === t.name).length;
   if (n !== t.weight) bad.push(`Paper ${p}: ${t.name} has ${n} questions, should be ${t.weight}`);
 }
