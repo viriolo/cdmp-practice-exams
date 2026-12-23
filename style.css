@@ -78,3 +78,13 @@ select{min-height:46px;border:1.5px solid var(--line);border-radius:9px;backgrou
 dialog{border:0;border-radius:16px;padding:22px;width:min(520px,calc(100vw - 28px));background:var(--bg);color:var(--ink);max-height:85dvh;overflow:auto} dialog::backdrop{background:#06171ccc} dialog .stack{gap:16px}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:9px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:calc(100vw - 32px)} #toast.show{opacity:1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Exam simulation and accessible review controls */
+.paper.featured{border:2px solid var(--brand);padding:18px}
+.rules{display:grid;gap:8px;padding-inline-start:24px}
+.btn.quiet{min-height:40px;padding:6px 12px;background:transparent;font-size:.9rem;color:var(--muted)}
+.side{position:sticky;top:86px}
+.cell.flag{font-size:.84rem}
+.stem{font-size:clamp(1.15rem,2.8vw,1.35rem);line-height:1.48}
+.opts .opt{line-height:1.45}
+@media(max-width:480px){.bar .btn{min-height:42px;padding-inline:9px;font-size:.9rem}.bar .in{gap:6px}.bar .small{font-size:.78rem}.dock .btn{padding-inline:9px;font-size:.88rem}.grid{gap:5px;grid-template-columns:repeat(auto-fill,minmax(37px,1fr))}}

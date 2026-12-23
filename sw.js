@@ -1,16 +1,19 @@
-// Keeps a copy of the app on the device so it opens without internet.
-// It tries the network first, so updates arrive as soon as you are online.
-const CACHE = 'cdmp-practice';
-const FILES = ['./', 'index.html', 'style.css', 'questions.js', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
-self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+// Versioned app-shell cache: install as a unit and retain offline practice.
+const CACHE = 'cdmp-practice-v2';
+const FILES = ['./', 'index.html', 'style.css', 'questions.js', 'mock-questions.js', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
+self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const name of await caches.keys()) if (name !== CACHE && name.startsWith('cdmp-practice')) await caches.delete(name);
+  await self.clients.claim();
+})()));
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  const path = new URL(e.request.url).pathname;
+  const files = FILES.map(f => new URL(f, self.registration.scope).pathname);
+  if (!files.includes(path) && e.request.mode !== 'navigate') return;
   e.respondWith((async () => {
-    const cache = await caches.open(CACHE), old = await cache.match(e.request, { ignoreSearch: true });
-    const net = fetch(e.request).then(r => { if (r.ok) cache.put(e.request, r.clone()); return r; });
-    if (!old) return net;
-    // On a slow connection, use the saved copy after 2.5 seconds
-    return Promise.race([net.catch(() => old), new Promise(ok => setTimeout(ok, 2500, old))]);
+    const cache = await caches.open(CACHE);
+    const old = await cache.match(e.request, { ignoreSearch: true });
+    return old || (e.request.mode === 'navigate' && await cache.match('./')) || fetch(e.request);
   })());
 });
