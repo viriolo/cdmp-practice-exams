@@ -2,7 +2,7 @@
 const fs = require('fs');
 const assert = require('node:assert/strict');
 const { TOPICS, QUESTIONS, GUIDED, TERMS, CONCEPTS, CHOICE_NOTES, StudyEngine } = new Function(
-  ['questions.js', 'mock-questions.js', 'lessons.js', 'choice-notes.js', 'study-engine.js'].map(f => fs.readFileSync(__dirname + '/' + f, 'utf8')).join('\n') +
+  ['questions.js', 'mock-questions.js', 'lessons.js', 'choice-notes.js', 'mock-d.js', 'study-engine.js'].map(f => fs.readFileSync(__dirname + '/' + f, 'utf8')).join('\n') +
   ';return { TOPICS, QUESTIONS, GUIDED, TERMS, CONCEPTS, CHOICE_NOTES, StudyEngine }'
 )();
 const officialWeights = [11, 11, 11, 11, 10, 10, 6, 6, 6, 6, 6, 2, 2, 2];
@@ -20,21 +20,21 @@ for (const q of QUESTIONS) {
   if (!Number.isInteger(q.a) || q.a < 0 || q.a > 4) bad.push(`${q.id}: answer must be 0 to 4`);
   if (!names.has(q.topic)) bad.push(`${q.id}: unknown topic ${q.topic}`);
   if (!q.q || !q.why || (!q.mock && !q.guide && !(q.page > 0))) bad.push(`${q.id}: question, explanation or legacy reference missing`);
-  if (q.mock && !['A','B'].includes(q.paper)) bad.push(`${q.id}: invalid mock paper`);
+  if (q.mock && !['A','B','D'].includes(q.paper)) bad.push(`${q.id}: invalid mock paper`);
 }
-for (const p of ['4', '5', '6', 'A', 'B', 'C']) {
+for (const p of ['4', '5', '6', 'A', 'B', 'C', 'D']) {
   const paper = QUESTIONS.filter(q => q.paper === p);
   for (const t of TOPICS) {
     const n = paper.filter(q => q.topic === t.name).length;
     if (n !== t.weight) bad.push(`Paper ${p}: ${t.name} has ${n} questions, should be ${t.weight}`);
   }
   if (paper.length !== 100) bad.push(`Paper ${p} has ${paper.length} questions, should be 100.`);
-  if (['A','B','C'].includes(p)) for (let a=0; a<5; a++) if (paper.filter(q=>q.a===a).length!==20) bad.push(`Paper ${p}: original correct positions not balanced.`);
+  if (['A','B','C','D'].includes(p)) for (let a=0; a<5; a++) if (paper.filter(q=>q.a===a).length!==20) bad.push(`Paper ${p}: original correct positions not balanced.`);
 }
 const E = StudyEngine;
-assert.equal(QUESTIONS.length,630);
+assert.equal(QUESTIONS.length,730);
 assert.equal(GUIDED.length,100);
-assert.equal(Object.keys(CHOICE_NOTES).length,200);
+assert.equal(Object.keys(CHOICE_NOTES).length,300);
 for (const q of QUESTIONS) {
   const refs = E.references(q);
   assert.equal(refs.length,2,q.id);
@@ -59,6 +59,25 @@ for (const q of QUESTIONS) {
     assert(choices.every((note,i)=>i===q.a || note?.length>8),q.id);
   }
 }
+const scenarios = QUESTIONS.filter(q=>q.paper==='D');
+assert.equal(scenarios.filter(q=>q.kind==='scenario').length,90);
+assert.equal(scenarios.filter(q=>q.kind==='concept').length,10);
+assert.equal(new Set(scenarios.map(q=>E.exampleFor(q).example)).size,100);
+for (const item of scenarios) {
+  assert(item.mock && /^MD-\d{3}$/.test(item.id));
+  assert.equal(CHOICE_NOTES[item.id].length,4);
+  const order = [3,2,1,4,0];
+  for (const [i,o] of order.entries()) {
+    const answer = E.reply('Explain option '+'ABCDE'[i]+'?', {q:item,order,choice:o});
+    assert(answer.body.includes(item.opts[o]),item.id);
+    assert(answer.body.includes(o===item.a ? item.why : E.lesson(item,o).contrast),item.id);
+    assert.deepEqual(answer.refs,E.references(item));
+  }
+}
+const allScripts=Array.from(fs.readFileSync(__dirname+'/index.html','utf8').matchAll(/<script src="([^"]+)"/g),m=>m[1]);
+const worker=fs.readFileSync(__dirname+'/sw.js','utf8');
+assert(allScripts.includes('mock-d.js'));
+for(const script of allScripts) assert(worker.includes("'"+script+"'"),script+' must be cached for offline use');
 for(const row of Object.values(TERMS)) assert(E.locationFor(row[2]).label,row[0]);
 for(const [name,,,refs] of CONCEPTS) for(const key of refs) assert(E.locationFor(key).label,name);
 const q=GUIDED[22], ctx={q,choice:0,order:[2,0,1,3,4]};
@@ -78,5 +97,5 @@ const lineage=E.reply('What is data lineage?');
 assert.equal(lineage.refs[0].page,417);
 assert.equal(E.reply('Where in the book?',null,lineage.focus).refs[0].page,417);
 assert.equal(E.reply('What is a giraffe?').refs.length,0);
-console.log(bad.length ? bad.join('\n') : `All good: ${QUESTIONS.length} questions checked, including 100 guided lessons and 800 option explanations. Six full papers match the 100-question blueprint.`);
+console.log(bad.length ? bad.join('\n') : `All good: ${QUESTIONS.length} questions checked, including 100 guided lessons and 1,200 option explanations. Seven full papers match the 100-question blueprint.`);
 process.exitCode = bad.length ? 1 : 0;

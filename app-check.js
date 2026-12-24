@@ -27,7 +27,7 @@ function boot(initial = {}, time = 1000000, LanguageModel) {
     Date:class extends Date{static now(){ return now; }}, setInterval(){}, clearInterval(){}, setTimeout(){}, clearTimeout(){},
     addEventListener(){}, console, AbortController, LanguageModel, URL, Blob,
   });
-  vm.runInContext(['questions.js','mock-questions.js','lessons.js','choice-notes.js','study-engine.js','tutor.js'].map(read).join('\n'),C);
+  vm.runInContext(['questions.js','mock-questions.js','lessons.js','choice-notes.js','mock-d.js','study-engine.js','tutor.js'].map(read).join('\n'),C);
   const source = read('app.js').replace(/\nroute\(\);\nif \('serviceWorker'/, `
 globalThis.test = { tutor, app, restore, progress, weightedPaper, begin, open, route, leave, choose, clearAnswer, flag, go, sheet, submit, finish, checkDeadline, home, results, topicLevels, level, get S(){return S}, get stats(){return stats}, get history(){return history}, get BY(){return BY}, get TOPICS(){return TOPICS} };
 route();
@@ -81,6 +81,38 @@ const byClass = (el,cls) => getEl(el,n=>n.className?.split(' ').includes(cls));
 const visit = (env, path) => {env.C.location.hash='#'+path;env.t.route();return env.t.app;};
 const wait = () => new Promise(resolve=>setImmediate(resolve));
 (async()=>{
+  // Run the featured paper from the actual home control in each mode.
+  for (const [mode,seconds] of [['std',5400],['esl',6600],['study',0]]) {
+    const d=boot({'cdmp:mode':JSON.stringify(mode)});
+    const screen=visit(d,'mock-d');
+    d.click('Start Mock D',screen);
+    if(seconds) d.click('Start timer');
+    visit(d,'sit');
+    const session=d.t.S;
+    checkWeights(d.t,session.ids,100);
+    assert(session.ids.every(id=>d.t.BY[id].paper==='D'));
+    assert.equal(session.total,seconds);
+    assert.equal(session.title,'Mock D');
+    assert(!byClass(screen,'teach'));
+    for(const [i,id] of session.ids.entries()) {
+      const item=d.t.BY[id];
+      d.t.go(i);
+      d.t.choose(i%5 ? item.a : (item.a+1)%5);
+      if(i===0)d.t.flag();
+      assert.equal(!!byClass(screen,'teach'),!seconds);
+    }
+    d.t.finish();visit(d,'result');
+    assert.equal(d.t.history[0].right,80);
+    assert.equal(d.t.history[0].answered,100);
+    d.click('Review with tutor',screen);
+    visit(d,d.C.location.hash.replace(/^#/, ''));
+    d.click('Flagged (1)',screen);
+    assert(contents(screen).includes(d.t.BY[session.ids[0]].why));
+    d.click('Give me an example',screen);
+    assert.match(contents(screen),/Example/);
+    assert.match(contents(screen),/PDF [0-9]+/);
+  }
+  console.log('Mock D passed in standard, ESL and study modes with full scoring and flagged review.');
   const timedApp = visit(y,'tutor');
   assert.match(contents(timedApp),/Timed exam in progress/);
   assert(!byClass(timedApp,'ask-panel'));

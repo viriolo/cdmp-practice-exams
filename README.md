@@ -2,10 +2,14 @@
 
 [Practise for Data Management Fundamentals](https://viriolo.github.io/cdmp-practice-exams/) or [open the study tutor](https://viriolo.github.io/cdmp-practice-exams/#tutor).
 
+## [Mock D · Workplace scenarios](https://viriolo.github.io/cdmp-practice-exams/#mock-d)
+
+Choose standard, ESL or untimed study, then **Start Mock D**. The paper contains 90 short workplace cases and 10 direct concept checks. Each question has five options, feedback for each choice, a second example and two DMBOK reading pointers. The 90/10 split is a practice design choice. The published blueprint specifies the subject weights and timing.
+
 ## Learn with the tutor
 
 - Guided mock C has 100 original, untimed scenario questions. Choose one answer to unlock the explanation. The tutor explains the concept, points out the deciding clue, compares choices, gives a second example and offers an unscored check. Exit to pause and resume later.
-- Untimed study and drills show feedback after each answer. For a timed exam, submit first and choose **Review with tutor**. Switch between missed, flagged, unanswered, correct and all questions, or filter by topic. The review retains the original order of the questions and options. Mocks A and B include 200 worked examples and specific explanations for all 800 distractors.
+- Untimed study and drills show feedback after each answer. For a timed exam, submit first and choose **Review with tutor**. Switch between missed, flagged, unanswered, correct and all questions, or filter by topic. The review retains the original order of the questions and options. Mocks A, B and D include 300 worked examples and specific explanations for all 1,200 distractors.
 - Use **Tutor** to explore concepts outside an attempt. Try “What is data lineage?”, “Accuracy vs validity” or “Explain Type 2”. In a review, try “Why not B?”, “How does this fit?” or “Where in the book?”.
 - The study guide works locally after the app has been cached. It searches authored material. Optional generative replies use the browser's [Prompt API](https://developer.chrome.com/docs/ai/prompt-api) only when available and explicitly enabled. The model may require a large initial download and can make mistakes. Check answers against the book. No API key, hosted model or external chat service is used.
 - The last 15 detailed attempts and up to 100 scores are kept in this browser. The app imports the previous version's most recent saved result when available. Older score summaries cannot reconstruct individual choices. **Progress** supports backup and restore, including detailed reviews. A backup excludes the PDF, conversations and any unfinished attempt.
@@ -18,7 +22,7 @@ The reference PDF has 592 pages with four before printed page 1. Printed page 43
 
 ## Exam simulation
 
-- The 630 questions include two independent 100-question simulations (A and B), guided mock C, three additional 100-question papers (4, 5 and 6) and 30 extra practice items. All six fixed papers follow the published topic weights across 14 topics. Fresh mixed mock draws from A and B. Mixed paper draws from the 530 non-guided items. Both favour less-seen questions.
+- The 730 questions include three independent 100-question simulations (A, B and D), guided mock C, three additional 100-question papers (4, 5 and 6) and 30 extra practice items. All seven fixed papers follow the published topic weights across 14 topics. Fresh mixed mock draws from A, B and D. Mixed paper draws from the 630 non-guided items. Both favour less-seen questions.
 - Full timed simulations last 90 minutes in standard mode and 110 minutes in ESL mode. The 40-question mini mock uses approximate topic proportions and 36 or 44 minutes. There is also untimed study.
 - The timed deadline persists across navigation and reloads. An expired attempt is scored automatically when the app is active or next opened. Change or clear answers, skip, flag and check the answer sheet before submission. Unanswered questions receive no credit. The tutor and explanations are withheld during timed practice.
 - Review scores by topic, retry missed questions or drill saved items. Benchmarks for a full timed paper are 60%, 70% and 80%. The higher certification levels have additional requirements.
@@ -35,6 +39,7 @@ GitHub Pages serves these files directly. No build step is required.
 | --- | --- |
 | index.html and style.css | Interface and responsive layouts |
 | questions.js and mock-questions.js | Topic weights, original bank and mock papers A and B |
+| mock-d.js | 100 original Mock D items with paired option feedback, examples and reading keys |
 | lessons.js | Guided paper, concepts, DMBOK reading locations and mock mappings |
 | choice-notes.js | Worked examples and explanations for incorrect choices in A and B, in source option order |
 | study-engine.js | Local lookup, option comparison and reference formatting |

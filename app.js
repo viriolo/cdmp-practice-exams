@@ -1,6 +1,6 @@
 /* CDMP practice exams. Plain JavaScript, no build step.
    How it fits together:
-     questions, mock-questions and lessons  hold the question bank
+     questions, mock-questions, lessons and mock-d  hold the question bank
      study-engine / tutor  provide offline lookup, local AI and attempt review
      store         saves progress in this browser (localStorage)
      home / sitting / results / progress  each draw one screen into <main id="app"> */
@@ -140,21 +140,26 @@ function home() {
       h('div', h('h2', 'Guided mock C · 100 untimed questions'),
         h('p.muted', 'Compare your choice with the best answer, explore an example and find the relevant DMBOK pages. You can also review a completed paper.')),
       h('a.btn.go', {href:'#tutor'}, 'Open study tutor →')),
-    h('section.sec.in.stack', h('div.row.between', h('h2', 'Exam simulation'), h('a.small', { href: 'https://cdmp.info/about/', target: '_blank', rel: 'noopener noreferrer' }, 'Official exam blueprint ↗')),
+    h('section.sec.in.stack', { id: 'mock-d' }, h('div.row.between', h('h2', 'Exam simulation'), h('a.small', { href: 'https://cdmp.info/about/', target: '_blank', rel: 'noopener noreferrer' }, 'Official exam blueprint ↗')),
       h('p.muted', 'Full mocks: 100 questions across all 14 topics. Choose one answer per question. Timed mode never pauses and reveals results only after submission.'),
       h('fieldset.seg', h('legend', 'Mode'), [['std', 'Standard · 90 min', 'Strict countdown for full paper'], ['esl', 'ESL · 110 min', 'For eligible non-native English speakers'], ['study', 'Untimed study', 'Feedback after each answer']].map(([v, a, b]) => radio('mode', v, a, b, mode, () => { mode = v; store.set('mode', v); }))),
-      h('div.papers',
-        paper('Fresh mixed mock', '100 of the new scenario and knowledge questions, weighted by topic and favouring those seen least.', () => weightedPaper(100, MOCKS), true, '.featured'),
+      h('div.papers.simulations',
+        h('article.paper.featured.scenario-paper',
+          h('div.stack', h('div.row', h('h3', 'Mock D'), h('span.case-label', 'Workplace scenarios')),
+            h('p.muted', '90 short cases and 10 concept checks. Resolve conflicting definitions, spot double counting and decide what to do next.'),
+            best('Mock D') != null && h('p', h('b', `Best timed score ${best('Mock D')}%`))),
+          btn('Start Mock D', () => begin('Mock D', MOCKS.filter(q => q.paper === 'D').map(q => q.id), mode, true), '.go')),
+        paper('Fresh mixed mock', '100 questions drawn from Mocks A, B and D, weighted by topic and favouring those seen least.', () => weightedPaper(100, MOCKS)),
         paper('Mock A', '100 original questions emphasising application and core concepts.', () => MOCKS.filter(q => q.paper === 'A').map(q => q.id)),
         paper('Mock B', '100 different questions with nuanced scenarios and close alternatives.', () => MOCKS.filter(q => q.paper === 'B').map(q => q.id)),
         paper('40-question mini mock', 'A shorter independent practice session: approximately weighted by topic, with 36 min standard or 44 min ESL.', () => weightedPaper(40, MOCKS), false))),
     h('section.sec.in.stack', h('h2', 'Additional practice papers'),
-      h('p.muted', 'The original papers remain available for wider coverage and textbook recall. The mixed paper draws from the five exam papers and extra practice questions.'),
+      h('p.muted', 'The original papers remain available for wider coverage and textbook recall. The mixed paper draws from all six exam papers and extra practice questions.'),
       h('div.papers',
         paper('Paper 4', '100 questions with textbook references.', () => QUESTIONS.filter(q => q.paper === '4').map(q => q.id)),
         paper('Paper 5', '100 questions with close options and wider topic coverage.', () => QUESTIONS.filter(q => q.paper === '5').map(q => q.id)),
         paper('Paper 6', '100 questions for further DMBOK2 revision.', () => QUESTIONS.filter(q => q.paper === '6').map(q => q.id)),
-        paper('Mixed paper', '100 questions drawn from the 530 exam and extra practice questions, favouring those seen least.', () => weightedPaper()))),
+        paper('Mixed paper', '100 of the 630 questions outside guided mock C, favouring those seen least.', () => weightedPaper()))),
     h('section.sec.in.stack', h('h2', 'Drill a weak spot'),
       h('fieldset.seg', h('legend', 'Questions'), [['all', 'All questions'], ['missed', `Missed (${n('missed')})`], ['unseen', `Not seen yet (${n('unseen')})`], ['saved', `Saved (${n('saved')})`], ['neg', 'NOT and FALSE questions']].map(([v, a]) => radio('from', v, a, '', from, () => { from = v; upd(); }))),
       h('div.row', h('div', h('label.lab', { for: 'topic' }, 'Topic'), topic), h('div', h('label.lab', { for: 'count' }, 'How many'), h('select', { id: 'count', onchange: e => { count = +e.target.value; upd(); } }, [10, 20, 50].map(c => h('option', { value: c }, c))))),
@@ -348,11 +353,15 @@ async function restore(e) {
 function route() {
   tutor.cancel();
   const v = location.hash.slice(1) || 'home', isTutor = v === 'tutor' || v.startsWith('tutor/');
+  const active = isTutor ? 'tutor' : v === 'mock-d' ? 'home' : v;
   if (dlg.open) dlg.close();
   if (v !== 'sit' && sitting()) leave();
   if (checkDeadline()) return;
-  document.querySelectorAll('.top nav a').forEach(a => a.getAttribute('href') === '#' + (isTutor ? 'tutor' : v) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  if (isTutor) tutor.route(v); else if (v === 'sit' && S) open(); else if (v === 'result') results(); else if (v === 'progress') progress(); else home();
+  document.querySelectorAll('.top nav a').forEach(a => a.getAttribute('href') === '#' + active ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  if (isTutor) tutor.route(v); else if (v === 'sit' && S) open(); else if (v === 'result') results(); else if (v === 'progress') progress(); else {
+    home();
+    if (v === 'mock-d') $('#mock-d')?.scrollIntoView({ block: 'start' });
+  }
 }
 addEventListener('hashchange', route);
 addEventListener('pagehide', () => sitting() && bank());
