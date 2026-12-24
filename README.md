@@ -5,7 +5,7 @@
 ## Learn with the tutor
 
 - Guided mock C has 100 original, untimed scenario questions. Choose one answer to unlock the explanation. The tutor explains the concept, points out the deciding clue, compares choices, gives a second example and offers an unscored check. Exit to pause and resume later.
-- Untimed study and drills show feedback after each answer. For a timed exam, submit first and choose **Review with tutor**. Switch between missed, flagged, unanswered, correct and all questions, or filter by topic. The review retains the original order of the questions and options. Mocks A and B include specific explanations for all 800 distractors.
+- Untimed study and drills show feedback after each answer. For a timed exam, submit first and choose **Review with tutor**. Switch between missed, flagged, unanswered, correct and all questions, or filter by topic. The review retains the original order of the questions and options. Mocks A and B include 200 worked examples and specific explanations for all 800 distractors.
 - Use **Tutor** to explore concepts outside an attempt. Try “What is data lineage?”, “Accuracy vs validity” or “Explain Type 2”. In a review, try “Why not B?”, “How does this fit?” or “Where in the book?”.
 - The study guide works locally after the app has been cached. It searches authored material. Optional generative replies use the browser's [Prompt API](https://developer.chrome.com/docs/ai/prompt-api) only when available and explicitly enabled. The model may require a large initial download and can make mistakes. Check answers against the book. No API key, hosted model or external chat service is used.
 - The last 15 detailed attempts and up to 100 scores are kept in this browser. The app imports the previous version's most recent saved result when available. Older score summaries cannot reconstruct individual choices. **Progress** supports backup and restore, including detailed reviews. A backup excludes the PDF, conversations and any unfinished attempt.
@@ -36,7 +36,7 @@ GitHub Pages serves these files directly. No build step is required.
 | index.html and style.css | Interface and responsive layouts |
 | questions.js and mock-questions.js | Topic weights, original bank and mock papers A and B |
 | lessons.js | Guided paper, concepts, DMBOK reading locations and mock mappings |
-| choice-notes.js | Explanations for incorrect choices in A and B, in source option order |
+| choice-notes.js | Worked examples and explanations for incorrect choices in A and B, in source option order |
 | study-engine.js | Local lookup, option comparison and reference formatting |
 | tutor.js | Guided lessons, chat, browser model, local PDF links and review archive |
 | app.js | Exam modes, scoring, navigation and progress |

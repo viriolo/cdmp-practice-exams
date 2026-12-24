@@ -92,7 +92,7 @@ const wait = () => new Promise(resolve=>setImmediate(resolve));
   assert.match(contents(review),/Correct · Flagged/);
   assert.match(contents(review),/Correct · your answer/);
   legacy.click('Give me an example',review);
-  assert.match(contents(review),/Related example/);
+  assert.match(contents(review),/Example/);
   legacy.click('Try a related question',review);
   assert(byClass(review,'practice-check'));
   byClass(review,'check-opt').click();

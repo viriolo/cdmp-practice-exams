@@ -5,8 +5,8 @@ const StudyEngine = (() => {
   const chapters = ['Data Management', 'Data Handling Ethics', 'Data Governance', 'Data Architecture',
     'Data Modeling and Design', 'Data Storage and Operations', 'Data Security', 'Data Integration and Interoperability',
     'Document and Content Management', 'Reference and Master Data', 'Data Warehousing and Business Intelligence',
-    'Metadata Management', 'Data Quality Management', 'Big Data and Data Science', 'Maturity Assessment',
-    'Data Management Organisation', 'Organisational Change'];
+    'Metadata Management', 'Data Quality Management', 'Big Data and Data Science', 'Data Management Maturity Assessment',
+    'Data Management Organization and Role Expectations', 'Data Management and Organizational Change Management'];
   function locationFor(key) {
     const page = parseInt(key, 10), ch = chapterStarts.filter(n => n <= page).length;
     const [section, label] = READINGS[key] || ['', ''];
@@ -87,7 +87,7 @@ const StudyEngine = (() => {
   };
   const vocabulary = [...core];
   for (const [id,[title,why,page]] of Object.entries(TERMS)) {
-    const item = GUIDED[id-1] || {card:true,q:title,opts:[title],a:0,why,example:'',refs:[page]};
+    const item = GUIDED[id-1] || {card:true,q:title,opts:[title],a:0,why,example:TERM_EXAMPLES[id],refs:[page]};
     if (vocabulary.some(d=>d.opts[d.a] === title)) continue;
     vocabulary.push({...item,aliases:aliasById[id]||[]});
   }
@@ -116,8 +116,18 @@ const StudyEngine = (() => {
     'Document and content management','Data management','Big data','Data ethics'];
   function exampleFor(q) {
     if (q.guide || q.card && q.example) return q;
+    if (q.mock) return {...q, example:MOCK_EXAMPLES[q.id]};
+    if (q.card) return q;
+    const concept = concepts(normal(q.opts[q.a])).find(d=>d.example && normal(d.opts[d.a])===normal(q.opts[q.a]));
+    if(concept) return concept;
+    const close = GUIDED.filter(g=>references(g)[0].page===references(q)[0].page);
+    if(close.length) return close.find(g=>normal(q.q).includes(normal(g.opts[g.a]))) || close[0];
+    return contextFor(q);
+  }
+  function guidedFor(q) {
+    if (q.guide) return q;
     const matches = search(q.opts[q.a]+' '+q.q, {guided:true,topic:q.topic,limit:1});
-    return matches[0] || GUIDED.find(g=>g.topic===q.topic) || q;
+    return matches[0] || GUIDED.find(g=>g.topic===q.topic) || GUIDED[0];
   }
   function lesson(q, choice) {
     const correct = q.opts[q.a];
@@ -175,19 +185,28 @@ const StudyEngine = (() => {
     }
     const general = /^(explain( it| this| simply| again| in simple terms)?|simplify|simpler|in plain english|why|why is that|what does that mean|give me an example|another example|show me an example|example|what s the clue|help me understand|explain more|what does this mean)$/.test(text);
     const topic = text.replace(/\b(book|pages?|references?|dmbok2?|chapter|section|pdf|find|further|read|source|look|up|that|this|there|covered|found|located|other|example|real life|another|scenario|instead|explanation|simpler|context|practical|plain english|terms|words)\b/g,' ');
-    const match = terms[0] || (general || !words(topic).length ? null : lookup(topic)[0]);
+    // A request for elaboration should stay on the current lesson even if a
+    // generic word like 'step' also occurs in a different question stem.
+    const followUp = (q || prior) && (general || pointer || isExample ||
+      /\b(it|this|that|why|answer|question|step by step|help me|simplify|elaborate|simpler|more detail|clue|i am new|explain again|confused)\b/.test(text));
+    const match = terms[0] || (general || followUp || !words(topic).length ? null : lookup(topic)[0]);
     const focus = contextual && q ? q : match || prior || q;
-    if (!focus || (!general && !isExample && !contextual && !match && !pointer && words(topic).length)) {
+    if (!focus || (!followUp && !general && !isExample && !contextual && !match && !pointer && words(topic).length)) {
       return {body:'I could not find a reliable match in the study guide. Try a term such as “data lineage” or “accuracy vs validity”, or ask about an option by letter.',refs:[]};
     }
     if (isExample) {
       const e=exampleFor(focus);
-      return {body:(e===focus?'Example':'Related example')+'\n'+(e.example||e.q)+'\n\n'+e.opts[e.a]+' — '+definitionFor(e),refs:references(e),focus:e};
+      return {body:(e.id===focus.id?'Example':'Related example')+'\n'+(e.example||e.q)+'\n\n'+e.opts[e.a]+' — '+definitionFor(e),refs:references(e),focus:e};
     }
     const r=references(focus), l=lesson(focus);
     if (pointer) {
       const connection=r[1]?' Then read “'+r[1].label+'” for the connection.':'';
       return {body:'Start with “'+r[0].label+'” in '+r[0].chapter+'.'+connection+'\n'+focus.why,refs:r,focus};
+    }
+    if (q && focus===q && /\b(step by step|help me|explain simply|in simple|simpler|i am new|plain english|break it down)\b/.test(text)) {
+      const worked=exampleFor(q);
+      const steps=['1. The best answer is '+l.correct, '2. '+q.why, '3. '+(q.guide || q.mock?'Example':'Related example')+' — '+worked.example];
+      return {body:steps.join('\n\n'),refs:r,focus:q};
     }
     const answer = focus.card || (focus.guide && focus.id !== q?.id) ? describe(focus) :
       l.correct+'\n'+l.definition+(l.clue?'\n\n'+l.clue:'');
@@ -196,5 +215,5 @@ const StudyEngine = (() => {
   function unique(refs) {
     return refs.filter((r,i)=>refs.findIndex(x=>formatRef(x)===formatRef(r))===i);
   }
-  return { references, formatRef, locationFor, lesson, exampleFor, search, reply, contextFor };
+  return { references, formatRef, locationFor, lesson, exampleFor, guidedFor, definitionFor, search, reply, contextFor };
 })();

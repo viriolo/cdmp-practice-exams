@@ -106,7 +106,7 @@ function createTutor({ h, btn, draw, store, toast, BY, shuffle, begin, timedAtte
     const notes = q ? { question:q.q, choices:order.map((o,i)=>letters[i]+'. '+q.opts[o]),
       answer:letters[order.indexOf(q.a)]+'. '+q.opts[q.a],
       selected:choice==null?'Skipped':letters[order.indexOf(choice)]+'. '+q.opts[choice],
-      explanation:q.why, selectedFeedback:E.lesson(q,choice).contrast, definitions:q.choices?.map(k=>TERMS[k][1]), example:q.example } : {};
+      explanation:q.why, selectedFeedback:E.lesson(q,choice).contrast, definitions:q.choices?.map(k=>TERMS[k][1]), example:E.exampleFor(q).example } : {};
     const s=await globalThis.LanguageModel.create({...modelOptions,signal,initialPrompts:[{role:'system',content:system}]});
     try {
       const response=await s.prompt(JSON.stringify({notes,studyGuide:fallback.body,priorTurns:memory.slice(-2),question:input}),{signal});
@@ -157,7 +157,7 @@ function createTutor({ h, btn, draw, store, toast, BY, shuffle, begin, timedAtte
   function practiceCheck(q) {
     const wrap=h('div.practice-check');
     const next=()=>{
-      const seed=E.exampleFor(q), neighbor=seed.choices.find(k=>k<=100 && k!==seed.choices[seed.a]);
+      const seed=E.guidedFor(q), neighbor=q.guide && seed.choices.find(k=>k<=100 && k!==seed.choices[seed.a]);
       const check=neighbor ? GUIDED[neighbor-1] : seed;
       const candidates=shuffle([check.a,...shuffle(check.opts.map((_,i)=>i).filter(i=>i!==check.a)).slice(0,2)]);
       const feedback=h('div',{role:'status'});
@@ -197,8 +197,8 @@ function createTutor({ h, btn, draw, store, toast, BY, shuffle, begin, timedAtte
         l.clue && h('p',h('b','Key clue. '),l.clue)),
       h('details.tutor-details',h('summary','How this fits into '+q.topic),h('p',domain.why),h('p',domain.example),reference(E.references(domain)[0])),
       h('details.tutor-details',h('summary','Compare answer choices'),h('div.row',controls),compare),
-      h('details.tutor-details',h('summary',q.guide?'See another example':'See a related example'),
-        h('p',example.example),h('p',h('strong',example.opts[example.a]+' · '),TERMS[example.choices[example.a]][1]),
+      h('details.tutor-details',h('summary',q.guide || q.mock?'See another example':'See a related example'),
+        h('p',example.example),!q.mock && h('p',h('strong',example.opts[example.a]+' · '),E.definitionFor(example)),
         reference(E.references(example)[0])),
       sources(l.refs,{related:!!q.mock}),chat({q,choice,order}),practiceCheck(q));
   }
@@ -225,7 +225,7 @@ function createTutor({ h, btn, draw, store, toast, BY, shuffle, begin, timedAtte
       h('div.hub-grid',h('div.stack',h('section.start-lesson.stack',h('h2','Guided mock C'),
         h('p','100 untimed questions. Learn from each answer and find the relevant pages in the book.'),
         h('div',guidedButton())),recordsView()),
-        h('section.ask-home',chat()))));
+        h('section.ask-home.stack',chat(),sources([])))));
   }
   function review(r,target) {
     const s=r.S, original=s.ids;

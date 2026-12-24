@@ -43,6 +43,12 @@ for (const q of QUESTIONS) {
     assert(r.label && r.chapter && r.page>0 && r.pdf===r.page+4 && r.pdf<=592,q.id);
     if (q.guide || q.mock) assert(r.section,q.id);
   }
+  if (q.mock) {
+    const example = E.exampleFor(q);
+    assert.equal(example.id,q.id);
+    assert(example.example.length>45);
+    assert(E.reply('Give me an example',{q}).body.includes(example.example));
+  }
   if(q.guide) assert(q.example && q.clue && q.choices.length===5,q.id);
   assert(E.contextFor(q)?.example,q.id);
   assert(E.exampleFor(q)?.example,q.id);
@@ -56,6 +62,10 @@ for (const q of QUESTIONS) {
 for(const row of Object.values(TERMS)) assert(E.locationFor(row[2]).label,row[0]);
 for(const [name,,,refs] of CONCEPTS) for(const key of refs) assert(E.locationFor(key).label,name);
 const q=GUIDED[22], ctx={q,choice:0,order:[2,0,1,3,4]};
+assert.equal(E.reply('What part of the book explains this?',ctx).refs[0].page,432);
+assert.match(E.reply('Explain it to me like I am new to this',ctx).body,/1. The best answer is Accuracy/);
+assert.equal(E.reply('Please explain the answer step by step',ctx).focus.id,q.id);
+assert.match(E.reply('Give me an example',null,E.reply('What is indexing?').focus).body,/without scanning/);
 assert.match(E.reply('Why not B?',ctx).body,/B · Validity/);
 assert.match(E.reply('Why is my choice wrong?',ctx).body,/Validity/);
 assert.match(E.reply('What is the context?',ctx).body,/intended use/);
