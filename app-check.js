@@ -2,7 +2,7 @@
 // Run: node app-check.js. This checks state and logic, not browser rendering or layout.
 const fs = require('fs'), vm = require('vm'), assert = require('node:assert/strict');
 const read = name => fs.readFileSync(__dirname + '/' + name, 'utf8');
-function boot(initial = {}, time = 1000000) {
+function boot(initial = {}, time = 1000000, LanguageModel) {
   let now = time, data = new Map(Object.entries(initial));
   const elements = new Map(), classes = new Set();
   function el(name) {
@@ -18,18 +18,18 @@ function boot(initial = {}, time = 1000000) {
   }
   const document = {
     querySelector(s) { if (!elements.has(s)) elements.set(s, el(s)); return elements.get(s); },
-    querySelectorAll(){return [];}, createElement: el, addEventListener(){}, activeElement: null,
+    querySelectorAll(){return [];}, createElement: el, addEventListener(k,v){this[k]=v;}, activeElement: null,
     body:{classList:{contains:k=>classes.has(k),add:k=>classes.add(k),remove:k=>classes.delete(k)}}
   };
   const C = vm.createContext({
     document, window:{scrollTo(){},scrollY:0}, location:{hash:'#home',protocol:'http:'}, navigator:{},
     localStorage:{getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,v),removeItem:k=>data.delete(k)},
     Date:class extends Date{static now(){ return now; }}, setInterval(){}, clearInterval(){}, setTimeout(){}, clearTimeout(){},
-    addEventListener(){}, console,
+    addEventListener(){}, console, AbortController, LanguageModel, URL, Blob,
   });
-  vm.runInContext(read('questions.js')+'\n'+read('mock-questions.js'),C);
+  vm.runInContext(['questions.js','mock-questions.js','lessons.js','choice-notes.js','study-engine.js','tutor.js'].map(read).join('\n'),C);
   const source = read('app.js').replace(/\nroute\(\);\nif \('serviceWorker'/, `
-globalThis.test = { weightedPaper, begin, open, route, leave, choose, clearAnswer, flag, go, sheet, submit, finish, checkDeadline, home, results, topicLevels, level, get S(){return S}, get stats(){return stats}, get history(){return history}, get BY(){return BY}, get TOPICS(){return TOPICS} };
+globalThis.test = { tutor, app, restore, progress, weightedPaper, begin, open, route, leave, choose, clearAnswer, flag, go, sheet, submit, finish, checkDeadline, home, results, topicLevels, level, get S(){return S}, get stats(){return stats}, get history(){return history}, get BY(){return BY}, get TOPICS(){return TOPICS} };
 route();
 if ('serviceWorker'`);
   vm.runInContext(source,C);
@@ -73,3 +73,78 @@ e.advance(6600001);assert(e.t.checkDeadline());const expired=JSON.parse(e.data.g
 const y=boot(); y.t.begin('Mini',y.t.weightedPaper(40,pool),'std'); y.click('Start timer'); y.C.location.hash='#sit'; y.t.route(); assert.equal(y.t.S.total,2160);
 const z=boot(); z.t.begin('Drill',pool.slice(0,10).map(q=>q.id),'study');z.C.location.hash='#sit';z.t.route();const q=z.t.BY[z.t.S.ids[0]];z.t.choose(q.a);z.t.choose((q.a+1)%5);assert.equal(z.t.S.ans[q.id],q.a);assert.equal(z.t.S.total,0);
 console.log('App checks passed: 100 random full and mini blueprint draws, timed/ESL/mini timing, change/clear/flag, persistent deadline after exit/reload, blank scoring, expiration, study answer locking.');
+
+// Exercise the real handlers, including unsupported browsers and a simulated browser model.
+const contents = el => el?.nodeType ? [el.textContent, ...el.children.map(contents)].join(' ') : String(el || '');
+const getEl = (el,test) => el?.nodeType ? test(el) ? el : el.children.map(c=>getEl(c,test)).find(Boolean) : null;
+const byClass = (el,cls) => getEl(el,n=>n.className?.split(' ').includes(cls));
+const visit = (env, path) => {env.C.location.hash='#'+path;env.t.route();return env.t.app;};
+const wait = () => new Promise(resolve=>setImmediate(resolve));
+(async()=>{
+  const timedApp = visit(y,'tutor');
+  assert.match(contents(timedApp),/Timed exam in progress/);
+  assert(!byClass(timedApp,'ask-panel'));
+  const legacy=boot({'cdmp:result':JSON.stringify(r)});
+  assert.equal(legacy.t.tutor.reviews().length,1);
+  const review=visit(legacy,'tutor/'+r.t);
+  assert.match(contents(review),/Unanswered/);
+  legacy.click('Flagged (1)',review);
+  assert.match(contents(review),/Correct · Flagged/);
+  assert.match(contents(review),/Correct · your answer/);
+  legacy.click('Give me an example',review);
+  assert.match(contents(review),/Related example/);
+  legacy.click('Try a related question',review);
+  assert(byClass(review,'practice-check'));
+  byClass(review,'check-opt').click();
+  const g=boot(), a=visit(g,'tutor');
+  g.click('Start guided mock',a);
+  visit(g,'sit'); const s=g.t.S;
+  checkWeights(g.t,s.ids,100);
+  assert.equal(s.total,0);assert(s.ids.every(id=>g.t.BY[id].guide));
+  assert(!byClass(a,'teach'));
+  const target='L-023';g.t.go(s.ids.indexOf(target));g.t.choose(0);
+  assert.match(contents(a),/Validity checks whether/);
+  assert.match(contents(a),/PDF 436/);assert.match(contents(a),/PDF 434/);
+  g.click('Where in the book?',a);assert.match(contents(a),/Start with/);
+  g.click('Why my answer?',a);assert.match(contents(a),/You chose Validity/);
+  const pos=s.cur;g.C.document.keydown({key:'ArrowRight',target:{closest:()=>true}});
+  assert.equal(s.cur,pos);
+  const input=getEl(a,n=>n.attrs.type==='file');
+  const reading=byClass(a,'reading');g.C.document.querySelectorAll=selector=>selector.includes('.reading')?[reading]:[];
+  input.files=[new Blob(['%PDF-test'])];await input.change();
+  const link=getEl(a,n=>n.attrs.href?.endsWith('#page=436'));
+  assert(link && link.attrs.href.startsWith('blob:'));
+  g.click('Disconnect PDF',a);
+  assert(!getEl(a,n=>n.attrs.href?.endsWith('#page=436')));
+  g.t.flag(); g.t.finish();visit(g,'result');
+  assert.match(contents(a),/Review with tutor/);
+  assert.match(contents(a),/Accuracy and real-world evidence/);
+  const hist=JSON.parse(g.data.get('cdmp:reviews'));assert.equal(hist[0].S.ans[target],0);
+  visit(g,'tutor/'+hist[0].t+'/'+(pos+1));
+  assert.match(contents(a),/Validity checks whether/);
+  const back=boot(Object.fromEntries(g.data));visit(back,'progress');
+  assert.match(contents(back.t.app),/Review with tutor/);
+  for(let t=1;t<20;t++) back.t.tutor.remember({...r,t});
+  assert.equal(back.t.tutor.reviews().length,15);
+  back.t.tutor.clear();assert.equal(back.t.tutor.reviews().length,0);
+  const data={app:'cdmp-practice',v:2,history:g.t.history,saved:[],stats:g.t.stats,reviews:hist};
+  await back.t.restore({target:{files:[{text:async()=>JSON.stringify(data)}]}});
+  back.click('Restore');assert.equal(back.t.tutor.reviews()[0].S.ans[target],0);
+  assert(!back.t.tutor.valid({...hist[0],title:{onclick:'bad'}}));
+  assert(!back.t.tutor.valid({...hist[0],S:{...hist[0].S,perm:{}}}));
+  let creates=0,closed=0,answer='A stored value can disagree with reality.';
+  const ai=boot({},1000000,{
+    availability:async()=> 'available',
+    create:async()=>{creates++;return {destroy(){closed++;},prompt:async json=>{
+      const message=JSON.parse(json);assert(message.studyGuide);assert(!json.includes('%PDF'));return answer;
+    }}}
+  });
+  const hub=visit(ai,'tutor');await wait();assert.equal(creates,0);
+  const toggle=byClass(hub,'text-action');assert.equal(toggle.hidden,false);
+  await toggle.click();assert.equal(creates,1);
+  ai.click('Accuracy vs validity',hub);await wait();assert.match(contents(hub),/stored value can disagree/);
+  answer='Unverified page 999';ai.click('What is data lineage?',hub);await wait();
+  assert(!contents(hub).includes(answer));assert.match(contents(hub),/AI reply unavailable/);
+  assert.equal(creates,closed);
+  console.log('Tutor checks passed for timed limits, guided study, exact choice order, PDF links, local history, backup restore, AI opt-in and citation fallback.');
+})().catch(err=>{console.error(err);process.exitCode=1;});

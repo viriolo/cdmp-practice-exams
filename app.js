@@ -1,6 +1,7 @@
 /* CDMP practice exams. Plain JavaScript, no build step.
    How it fits together:
-     questions.js  holds the questions (TOPICS and QUESTIONS)
+     questions, mock-questions and lessons  hold the question bank
+     study-engine / tutor  provide offline lookup, local AI and attempt review
      store         saves progress in this browser (localStorage)
      home / sitting / results / progress  each draw one screen into <main id="app"> */
 {
@@ -69,7 +70,7 @@ function level() {
 /* ---------- choosing questions ---------- */
 // Largest-remainder allocation preserves the exact official 100-question blueprint
 // and approximates it for a shorter practice session.
-function weightedPaper(n = 100, pool = QUESTIONS) {
+function weightedPaper(n = 100, pool = QUESTIONS.filter(q => !q.guide)) {
   const quotas = TOPICS.map(t => ({ ...t, count: Math.floor(t.weight * n / 100), fraction: t.weight * n % 100 }));
   let spare = n - quotas.reduce((sum, t) => sum + t.count, 0);
   for (const t of shuffle(quotas).sort((a, b) => b.fraction - a.fraction)) if (spare > 0) { t.count++; spare--; }
@@ -131,10 +132,14 @@ function home() {
     S && h('div.resume', h('div.in', h('p', h('b', S.title), ` · ${Object.keys(S.ans).length} of ${S.ids.length} answered`, S.total ? h('span.resume-time', `, ${clock(remaining(S))} left (timer running)`) : null), h('div.row', btn('Resume', open, '.go'), btn('Discard', () => ask('Discard this attempt?', 'Your answers in it will be lost.', 'Discard', () => { S = null; store.del('session'); home(); }))))),
     h('section.hero', h('div.in',
       h('div.stack', h('h1', 'CDMP Fundamentals exam preparation'),
-        h('p', `${QUESTIONS.length} independent practice questions, including ${MOCKS.length} new mock questions. Practise with the published topic weights, strict timing and post-exam explanations.`),
+        h('p', `${QUESTIONS.length} independent questions across 14 topics. Sit a timed paper or learn one question at a time with the study tutor.`),
         lv != null && h('p', `Your weighted study accuracy: ${lv}% (not a prediction of your exam score).`),
-        h('div.row', btn('10 quick questions', () => begin('Quick 10', shuffle(QUESTIONS).sort((a, b) => (stats[a.id]?.n || 0) - (stats[b.id]?.n || 0)).slice(0, 10).map(q => q.id), 'study'), '.sun'))),
+        h('div.row', tutor.guidedButton(), btn('10 quick questions', () => begin('Quick 10', shuffle(QUESTIONS).sort((a, b) => (stats[a.id]?.n || 0) - (stats[b.id]?.n || 0)).slice(0, 10).map(q => q.id), 'study')))),
       h('div.map', { 'aria-label': lv == null ? 'Exam weighting by topic' : 'Your accuracy by topic' }, levels.map(t => h('div', h('span', { title: t.name }, t.name), h('i', h('b', width(lv == null ? t.weight / 11 * 100 : t.p || 0))), h('span.num', lv == null ? `${t.weight}%` : t.p == null ? '–' : `${t.p}%`)))))),
+    h('section.in.lesson-invite',
+      h('div', h('h2', 'Guided mock C · 100 untimed questions'),
+        h('p.muted', 'Compare your choice with the best answer, explore an example and find the relevant DMBOK pages. You can also review a completed paper.')),
+      h('a.btn.go', {href:'#tutor'}, 'Open study tutor →')),
     h('section.sec.in.stack', h('div.row.between', h('h2', 'Exam simulation'), h('a.small', { href: 'https://cdmp.info/about/', target: '_blank', rel: 'noopener noreferrer' }, 'Official exam blueprint ↗')),
       h('p.muted', 'Full mocks: 100 questions across all 14 topics. Choose one answer per question. Timed mode never pauses and reveals results only after submission.'),
       h('fieldset.seg', h('legend', 'Mode'), [['std', 'Standard · 90 min', 'Strict countdown for full paper'], ['esl', 'ESL · 110 min', 'For eligible non-native English speakers'], ['study', 'Untimed study', 'Feedback after each answer']].map(([v, a, b]) => radio('mode', v, a, b, mode, () => { mode = v; store.set('mode', v); }))),
@@ -144,12 +149,12 @@ function home() {
         paper('Mock B', '100 different questions with nuanced scenarios and close alternatives.', () => MOCKS.filter(q => q.paper === 'B').map(q => q.id)),
         paper('40-question mini mock', 'A shorter independent practice session: approximately weighted by topic, with 36 min standard or 44 min ESL.', () => weightedPaper(40, MOCKS), false))),
     h('section.sec.in.stack', h('h2', 'Additional practice papers'),
-      h('p.muted', 'The original papers remain available for wider coverage and textbook recall. The mixed paper draws from all questions.'),
+      h('p.muted', 'The original papers remain available for wider coverage and textbook recall. The mixed paper draws from the five exam papers and extra practice questions.'),
       h('div.papers',
         paper('Paper 4', '100 questions with textbook references.', () => QUESTIONS.filter(q => q.paper === '4').map(q => q.id)),
         paper('Paper 5', '100 questions with close options and wider topic coverage.', () => QUESTIONS.filter(q => q.paper === '5').map(q => q.id)),
         paper('Paper 6', '100 questions for further DMBOK2 revision.', () => QUESTIONS.filter(q => q.paper === '6').map(q => q.id)),
-        paper('Mixed paper', '100 questions drawn from the whole bank, favouring those seen least.', () => weightedPaper()))),
+        paper('Mixed paper', '100 questions drawn from the 530 exam and extra practice questions, favouring those seen least.', () => weightedPaper()))),
     h('section.sec.in.stack', h('h2', 'Drill a weak spot'),
       h('fieldset.seg', h('legend', 'Questions'), [['all', 'All questions'], ['missed', `Missed (${n('missed')})`], ['unseen', `Not seen yet (${n('unseen')})`], ['saved', `Saved (${n('saved')})`], ['neg', 'NOT and FALSE questions']].map(([v, a]) => radio('from', v, a, '', from, () => { from = v; upd(); }))),
       h('div.row', h('div', h('label.lab', { for: 'topic' }, 'Topic'), topic), h('div', h('label.lab', { for: 'count' }, 'How many'), h('select', { id: 'count', onchange: e => { count = +e.target.value; upd(); } }, [10, 20, 50].map(c => h('option', { value: c }, c))))),
@@ -212,13 +217,13 @@ function sheet(filter = 'all') {
     h('div.row', btn('Continue exam', () => dlg.close()), btn('Submit exam', () => { dlg.close(); submit(); }, '.go'))));
   if (!dlg.open) dlg.showModal();
 }
-const source = q => {
-  const ch = TOPICS.find(t => t.name === q.topic)?.ch;
-  return h('p.small.muted', q.mock ? `Study reference: DAMA-DMBOK2, chapter ${ch} (${q.topic}).` : `Existing DMBOK2 Revised reference: p. ${q.page}. ${q.sec} (page numbers vary by edition).`);
-};
+const source = q => h('p.small.muted', 'DAMA-DMBOK2 Revised · ' + StudyEngine.formatRef(StudyEngine.references(q)[0]));
 const saveBtn = q => { const b = btn('', () => { toggleSaved(q.id); paint(); }); const paint = () => { const on = saved.includes(q.id); b.textContent = on ? '★ Saved' : '☆ Save'; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }; paint(); return b; };
 
+const tutor = createTutor({ h, btn, draw, store, toast, BY, shuffle, begin, timedAttempt: () => timed(S), guidedAttempt: () => S?.title==='Guided mock C', resume: open, saveBtn });
+
 function question(focus = false, keep = false) {
+  tutor.cancel();
   const id = S.ids[S.cur], q = BY[id], pick = S.ans[id], done = Object.keys(S.ans).length, N = S.ids.length, last = S.cur === N - 1;
   const show = S.mode === 'study' && pick != null, y = window.scrollY, was = document.activeElement?.dataset?.k;
   document.title = `Question ${S.cur + 1} of ${N}`;
@@ -231,17 +236,23 @@ function question(focus = false, keep = false) {
       if (timed(S)) ask('Leave this attempt?', 'The timer will keep running. You can resume before time expires, but the clock cannot be paused.', 'Leave', exit, 'Stay');
       else exit();
     }), btn('Review', () => sheet(), '.sun'))), h('div.prog', h('b', width(done / N * 100)))),
-    h('div.in.sit',
+    h('div.in.sit' + (show ? '.study-answer' : ''),
       h('section.stack',
         h('p.muted.num', `Question ${S.cur + 1} of ${N}`, S.mode === 'study' ? ` · ${q.topic}` : ''),
-        h('p.small.muted', 'Select one best answer.'),
+        h('p.small.muted', S.mode !== 'study' ? 'Select one best answer.' : show ? 'Answer recorded. Review the explanation or continue.' : 'Choose one answer to see the tutor’s explanation. Your first choice is final.'),
         h('h1.stem', { tabindex: -1, id: 'stem' }, q.q),
         h('div.opts', { role: 'radiogroup', 'aria-labelledby': 'stem' }, S.perm[id].map((o, i) => h('button.opt' + (show && o === q.a ? '.yes' : show && o === pick ? '.no' : ''), { type: 'button', role: 'radio', 'data-k': 'o' + i, 'aria-checked': pick === o ? 'true' : 'false', disabled: show, onclick: () => choose(o) }, h('b', LETTERS[i]), h('span', q.opts[o])))),
         timed(S) && pick != null && h('div', btn('Clear selection', clearAnswer, '.quiet')),
-        show && h('div.why', { role: 'status' }, h('b', pick === q.a ? 'Correct' : `Not quite. The answer is ${LETTERS[S.perm[id].indexOf(q.a)]}.`), h('p', q.why), source(q), h('div', saveBtn(q)))),
+        show && h('div', saveBtn(q))),
+      show ? h('section.feedback', {id:'feedback', tabindex:-1, 'aria-label':'Answer explanation'}, tutor.panel(q,S)) :
       h('aside.side.stack', h('h2', 'Answer sheet'), cells(), h('p.muted.small', 'Tinted: answered. Yellow: flagged. Keys: A–E answer, ← → move, F flag.'))),
     h('div.dock', h('div.in', btn('←', () => go(S.cur - 1), '', { 'aria-label': 'Previous question', disabled: !S.cur }), btn('Flag', flag, S.flag[id] ? '.on' : '', { 'aria-pressed': !!S.flag[id], 'data-k': 'flag' }), btn('Sheet', () => sheet()), last ? btn('Review & finish', () => sheet(), '.go') : btn('Next', () => go(S.cur + 1), '.go', { 'data-k': 'next' }))));
-  if (keep) { window.scrollTo(0, y); (show ? $('[data-k=next]') : $(`[data-k="${was}"]`))?.focus({ preventScroll: true }); if (show) $('.why').scrollIntoView({ block: 'nearest' }); }
+  if (keep) {
+    window.scrollTo(0, y);
+    const target = show && was !== 'flag' ? $('#feedback') : $(`[data-k="${was}"]`);
+    target?.focus({ preventScroll: true });
+    if (show && was !== 'flag') target?.scrollIntoView({block:'start'});
+  }
   else if (focus) $('#stem').focus({ preventScroll: true });
 }
 function submit() {
@@ -263,6 +274,7 @@ function finish(timedOut = false) {
   const rec = { t: Date.now(), title: S.title, mode: S.mode, full: S.full, n: S.ids.length, right, answered: Object.keys(S.ans).length, timedOut, secs: Math.round(S.total ? S.total - S.left : Object.values(S.spent).reduce((a, b) => a + b, 0)), topics };
   history = [rec, ...history].slice(0, 100);
   const ok = store.set('stats', stats) && store.set('history', history);
+  tutor.remember({ ...rec, S });
   store.set('result', { ...rec, S }); store.del('session'); S = null; filter = 'missed'; rtopic = '';
   if (location.hash === '#result') results(); else location.hash = 'result'; if (!ok) toast('This browser is not letting the app save progress.');
 }
@@ -270,7 +282,8 @@ function finish(timedOut = false) {
 /* ---------- results ---------- */
 let filter = 'missed', rtopic = '';
 function results() {
-  const R = store.get('result', null); if (!R || !R.S.ids.every(id => BY[id])) { location.hash = 'home'; return; }
+  if(timed(S)) { location.hash='sit'; return; }
+  const R = tutor.reviews()[0] || store.get('result', null); if (!tutor.valid(R)) { location.hash = 'home'; return; }
   document.title = 'Your result';
   const p = pct(R.right, R.n), s = R.S, big = R.full && R.n === 100 && R.mode !== 'study';
   const raw = R.right / R.n * 100, answered = R.answered ?? Object.keys(s.ans).length;
@@ -286,7 +299,7 @@ function results() {
       const q = BY[id], a = s.ans[id], ok = a === q.a;
       return h('article.rev', h('div.row.between', h('p.small.muted.num', `Question ${s.ids.indexOf(id) + 1} · ${q.topic} · ${Math.round(s.spent[id] || 0)} sec`), h('span.tag' + (ok ? '.ok' : '.x'), ok ? 'Correct' : a == null ? 'Not answered' : 'Incorrect')),
         h('h3', q.q), h('div.opts', s.perm[id].map((o, i) => h('div.opt' + (o === q.a ? '.yes' : o === a ? '.no' : ''), h('b', LETTERS[i]), h('span', q.opts[o], o === q.a ? ' (right answer)' : o === a ? ' (your answer)' : '')))),
-        h('div.why', h('p', q.why), source(q), h('div', saveBtn(q))));
+        h('div.why', h('p', q.why), source(q), h('div.row', tutor.reviewLink(R,id,'Ask tutor'), saveBtn(q))));
     }) : [h('p.muted', { style: 'padding-block:20px' }, 'Nothing to show here.')]));
   };
   paint();
@@ -294,7 +307,7 @@ function results() {
     h('section.hero', h('div.in.score', { style: 'grid-template-columns:' }, h('div.big.num', `${p}%`), h('div.stack', h('h1', verdict), h('p', `${R.title} · ${R.timedOut ? 'Time expired · ' : ''}${R.right} correct, ${answered - R.right} incorrect, ${R.n - answered} unanswered · ${clock(R.secs)} elapsed.`),
       big && h('p.small', 'Benchmarks: 60% Associate, 70% Practitioner, 80% Master. Practitioner and Master also require specialist exams; Master has experience requirements. This is a practice score, not certification.'),
       !big && h('p.small', 'Study or mini-mock score, not a full timed exam benchmark.'),
-      big && h('div.scale', { 'aria-hidden': 'true' }, h('b', width(p)), [60, 70, 80].map(m => h('span', { style: `left:${m}%` }, h('em', m)))), h('div.row', missed.length > 0 && btn(`Retry the ${missed.length} missed`, () => begin('Missed questions', missed, 'study'), '.sun'), btn('Home', () => { location.hash = 'home'; }))))),
+      big && h('div.scale', { 'aria-hidden': 'true' }, h('b', width(p)), [60, 70, 80].map(m => h('span', { style: `left:${m}%` }, h('em', m)))), h('div.row', tutor.reviewLink(R,null,'Review with tutor','.sun'), missed.length > 0 && btn(`Retry the ${missed.length} missed`, () => begin('Missed questions', missed, 'study')), btn('Home', () => { location.hash = 'home'; }))))),
     h('section.sec.in.stack', h('h2', 'Score by topic'), h('p.muted', weak.length ? `Reread first: ${weak.slice(0, 3).map(t => `chapter ${t.ch} (${t.name})`).join(', ')}.` : 'No topic fell below 60%.'), h('div.bars.cols', T.map(t => { const [r, n] = R.topics[t.name], x = pct(r, n); return h('div' + (x < PASS ? '.weak' : ''), h('span', t.name), h('span.num', `${r} of ${n}`), h('i', h('b', width(x)))); }))),
     h('section.sec.in.stack', h('h2', 'Review answers'), controls, list));
 }
@@ -303,26 +316,29 @@ function results() {
 function progress() {
   document.title = 'Your progress';
   const seen = Object.keys(stats).filter(id => BY[id]), lv = level(), full = history.filter(x => x.full && x.n === 100 && x.mode !== 'study').slice(0, 12).reverse();
+  const attempts = new Map(tutor.reviews().map(r => [r.t, r]));
   const file = h('input', { type: 'file', accept: 'application/json,.json', hidden: true, onchange: restore });
   draw(
     h('section.hero', h('div.in', h('div.stack', h('h1', lv == null ? 'Build your study history' : `Weighted study accuracy: ${lv}%`), h('p', lv == null ? `You have answered ${seen.length} so far. Spread them across topics, or sit a full paper.` : 'Based on your latest answer to each question, weighted like the exam. This is not a validated readiness prediction.')),
       h('div.facts', h('div', h('b.num', `${seen.length}/${QUESTIONS.length}`), 'questions seen'), h('div', h('b.num', seen.filter(isMissed).length), 'to revisit'), h('div', h('b.num', history.length), 'attempts')))),
     h('section.sec.in.stack', h('h2', 'Accuracy by topic'), h('div.bars.cols', topicLevels().map(t => h('div' + (t.p != null && t.p < PASS ? '.weak' : ''), h('span', t.name), h('span.num.muted', t.p == null ? 'not started' : `${t.p}% · ${t.seen} of ${t.total} seen`), h('i', h('b', width(t.p || 0))))))),
     full.length > 0 && h('section.sec.in.stack', h('h2', 'Full timed attempts, oldest to newest'), h('div.trend', full.map(x => { const p = pct(x.right, x.n); return h('div' + (p < PASS ? '.low' : ''), { title: `${x.title}, ${new Date(x.t).toLocaleDateString()}` }, `${p}%`, h('i', { style: `height:${Math.max(3, p * .8)}%` })); })), h('p.muted.small', 'Red bars are below the 60% pass mark.')),
-    h('section.sec.in.stack', h('h2', 'Recent attempts'), history.length ? h('ul.hist', history.slice(0, 15).map(x => h('li', h('span', x.title, h('span.muted.small', ` · ${new Date(x.t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`)), h('b.num', `${x.right}/${x.n}`)))) : h('p.muted', 'Nothing yet.')),
+    h('section.sec.in.stack', h('h2', 'Recent attempts'), history.length ? h('ul.hist', history.slice(0, 15).map(x => h('li', h('span', x.title, h('span.muted.small', ` · ${new Date(x.t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`)), h('div.row', h('b.num', `${x.right}/${x.n}`), attempts.has(x.t) && tutor.reviewLink(attempts.get(x.t), null, 'Review with tutor', '.quiet'))))) : h('p.muted', 'Nothing yet.')),
     h('section.sec.in.stack', h('h2', 'Back up your progress'), h('p.muted', 'Progress is saved only in this browser. Download a backup to move it to another phone or computer.'),
-      h('div.row', btn('Download backup', backup), btn('Restore backup', () => file.click()), btn('Clear everything', () => ask('Clear all progress?', 'This removes your scores, saved questions and any attempt in progress from this browser. It cannot be undone.', 'Clear everything', () => { ['stats', 'saved', 'history', 'session', 'result'].forEach(store.del); stats = {}; saved = []; history = []; S = null; progress(); toast('Progress cleared.'); })), file)));
+      h('div.row', btn('Download backup', backup), btn('Restore backup', () => file.click()), btn('Clear everything', () => ask('Clear all progress?', 'This removes your scores, saved questions and any attempt in progress from this browser. It cannot be undone.', 'Clear everything', () => { tutor.clear(); ['stats', 'saved', 'history', 'session', 'result'].forEach(store.del); stats = {}; saved = []; history = []; S = null; progress(); toast('Progress cleared.'); })), file)));
 }
 function backup() {
-  const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify({ app: 'cdmp-practice', v: 1, stats, saved, history })], { type: 'application/json' })), download: 'cdmp-progress.json' });
+  const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify({ app: 'cdmp-practice', v: 2, stats, saved, history, reviews: tutor.reviews() })], { type: 'application/json' })), download: 'cdmp-progress.json' });
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 async function restore(e) {
   try {
     const d = JSON.parse(await e.target.files[0].text());
-    if (d.app !== 'cdmp-practice' || !Array.isArray(d.history) || !Array.isArray(d.saved) || typeof d.stats !== 'object') throw 0;
+    if (d.app !== 'cdmp-practice' || !Array.isArray(d.history) || !Array.isArray(d.saved) || !d.stats || typeof d.stats !== 'object'
+        || !d.history.every(r => r && typeof r.title === 'string' && Number.isFinite(r.t) && Number.isInteger(r.right) && Number.isInteger(r.n))
+        || (d.reviews != null && (!Array.isArray(d.reviews) || !d.reviews.every(tutor.valid)))) throw 0;
     ask('Restore this backup?', `It holds ${plural(d.history.length, 'attempt')}. It replaces the progress in this browser.`, 'Restore', () => {
-      stats = d.stats || {}; saved = d.saved.filter(id => BY[id]); history = d.history; store.set('stats', stats); store.set('saved', saved); store.set('history', history); progress(); toast('Backup restored.');
+      tutor.restore(d.reviews); stats = d.stats; saved = d.saved.filter(id => Object.hasOwn(BY,id)); history = d.history; store.set('stats', stats); store.set('saved', saved); store.set('history', history); progress(); toast('Backup restored.');
     });
   } catch { toast('That file is not a backup from this app.'); }
   e.target.value = '';
@@ -330,18 +346,20 @@ async function restore(e) {
 
 /* ---------- moving between screens ---------- */
 function route() {
-  const v = location.hash.slice(1) || 'home';
+  tutor.cancel();
+  const v = location.hash.slice(1) || 'home', isTutor = v === 'tutor' || v.startsWith('tutor/');
   if (dlg.open) dlg.close();
   if (v !== 'sit' && sitting()) leave();
   if (checkDeadline()) return;
-  document.querySelectorAll('.top nav a').forEach(a => a.getAttribute('href') === '#' + v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  if (v === 'sit' && S) open(); else if (v === 'result') results(); else if (v === 'progress') progress(); else home();
+  document.querySelectorAll('.top nav a').forEach(a => a.getAttribute('href') === '#' + (isTutor ? 'tutor' : v) ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  if (isTutor) tutor.route(v); else if (v === 'sit' && S) open(); else if (v === 'result') results(); else if (v === 'progress') progress(); else home();
 }
 addEventListener('hashchange', route);
 addEventListener('pagehide', () => sitting() && bank());
 document.addEventListener('visibilitychange', () => { if (!S || checkDeadline()) return; if (sitting()) { if (document.hidden) { bank(); shownAt = 0; } else shownAt = Date.now(); } });
 setInterval(checkDeadline, 500);
 document.addEventListener('keydown', e => {
+  if (e.target?.closest?.('input, textarea, select, [contenteditable="true"], .teach')) return;
   if (!sitting() || !S || dlg.open || e.ctrlKey || e.metaKey || e.altKey || checkDeadline()) return;
   const k = e.key.toLowerCase(), i = LETTERS.toLowerCase().indexOf(k);
   if (k.length === 1 && i > -1) { const o = S.perm[S.ids[S.cur]][i]; if (o != null) choose(o); }

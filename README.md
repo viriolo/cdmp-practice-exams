@@ -1,38 +1,45 @@
 # CDMP practice exams
 
-Independent preparation for the CDMP Data Management Fundamentals exam.
+[Practise for Data Management Fundamentals](https://viriolo.github.io/cdmp-practice-exams/) or [open the study tutor](https://viriolo.github.io/cdmp-practice-exams/#tutor).
 
-**Live app:** https://viriolo.github.io/cdmp-practice-exams/
+## Learn with the tutor
+
+- Guided mock C has 100 original, untimed scenario questions. Choose one answer to unlock the explanation. The tutor explains the concept, points out the deciding clue, compares choices, gives a second example and offers an unscored check. Exit to pause and resume later.
+- Untimed study and drills show feedback after each answer. For a timed exam, submit first and choose **Review with tutor**. Switch between missed, flagged, unanswered, correct and all questions, or filter by topic. The review retains the original order of the questions and options. Mocks A and B include specific explanations for all 800 distractors.
+- Use **Tutor** to explore concepts outside an attempt. Try “What is data lineage?”, “Accuracy vs validity” or “Explain Type 2”. In a review, try “Why not B?”, “How does this fit?” or “Where in the book?”.
+- The study guide works locally after the app has been cached. It searches authored material. Optional generative replies use the browser's [Prompt API](https://developer.chrome.com/docs/ai/prompt-api) only when available and explicitly enabled. The model may require a large initial download and can make mistakes. Check answers against the book. No API key, hosted model or external chat service is used.
+- The last 15 detailed attempts and up to 100 scores are kept in this browser. The app imports the previous version's most recent saved result when available. Older score summaries cannot reconstruct individual choices. **Progress** supports backup and restore, including detailed reviews. A backup excludes the PDF, conversations and any unfinished attempt.
+
+## Finding the relevant passage
+
+References use the 2024 DAMA-DMBOK2 Revised edition. Section labels are study aids. A reading may explain the underlying principle for a scenario without naming the specific technique in the answer. The older bank retains its original source pointers with selected corrections and additional related reading.
+
+The reference PDF has 592 pages with four before printed page 1. Printed page 432, for example, is PDF page 436. Choose **Use my PDF** to link a local copy for this tab, then select a reading. Reconnect after refreshing. Some viewers ignore page links, so both numbers are displayed. Other editions may differ. The PDF stays local and is never sent to the language model or stored in the repository.
 
 ## Exam simulation
 
-- 530 questions, including 200 newly authored questions in two non-overlapping 100-question mock papers (A and B).
-- The five full fixed papers use the 14 published topic weights. Fresh mixed mock selects from the 200 new items; Mixed paper selects from the entire bank. Both favour less-seen items.
-- Standard (90 minutes), ESL (110 minutes), and untimed study. The independent 40-question mini mock uses approximate topic proportions and proportional timing (36/44 minutes).
-- Timed attempts use a persistent deadline. Leaving, refreshing or closing the page cannot pause it. An expired attempt is scored automatically when the app is active or next opened. No answer explanations are displayed during the timed sitting.
-- Change or clear answers; skip and flag questions; review all, unanswered or flagged questions before submission.
-- After submission see correct, incorrect and unanswered counts; explanations; DMBOK2 study references; topic scores; and full timed practice benchmarks (60/70/80%). Practitioner and Master certification additionally require specialist exams, and Master requires experience.
-- Original study drills, missed/saved/unseen questions, browser-local progress, backup, and offline support remain available.
+- The 630 questions include two independent 100-question simulations (A and B), guided mock C, three additional 100-question papers (4, 5 and 6) and 30 extra practice items. All six fixed papers follow the published topic weights across 14 topics. Fresh mixed mock draws from A and B. Mixed paper draws from the 530 non-guided items. Both favour less-seen questions.
+- Full timed simulations last 90 minutes in standard mode and 110 minutes in ESL mode. The 40-question mini mock uses approximate topic proportions and 36 or 44 minutes. There is also untimed study.
+- The timed deadline persists across navigation and reloads. An expired attempt is scored automatically when the app is active or next opened. Change or clear answers, skip, flag and check the answer sheet before submission. Unanswered questions receive no credit. The tutor and explanations are withheld during timed practice.
+- Review scores by topic, retry missed questions or drill saved items. Benchmarks for a full timed paper are 60%, 70% and 80%. The higher certification levels have additional requirements.
 
-## Sources and limitations
+See the official [CDMP blueprint](https://cdmp.info/about/), [FAQ](https://cdmp.info/faqs/) and [exam conditions](https://cdmp.info/academic-integrity-policy/exam-conditions/). Follow the permitted reference rules for the actual examination. Do not use AI or web searches during an examination.
 
-The public [CDMP exam blueprint](https://cdmp.info/about/) specifies 100 multiple-choice questions and the topic weights. The [official FAQ](https://cdmp.info/faqs/) and [exam conditions](https://cdmp.info/academic-integrity-policy/exam-conditions/) describe timing, ESL and open-book conditions. Use the permitted reference and no AI or internet searches during the actual examination.
+This independent study aid has no affiliation with or endorsement by DAMA International. CDMP and DMBOK are DAMA's marks. Practice questions are original, have not been independently calibrated and do not reproduce live examination content. Five options, feedback and detailed review are practice design choices. Scores do not predict certification.
 
-The original practice items are **not actual exam questions**, are not affiliated with DAMA International, and have not been psychometrically calibrated or independently certified. The new items include conceptual, scenario, application and best-answer questions. Chapter-level pointers refer to the relevant DMBOK2 knowledge area; older items retain their pre-existing page references (edition dependent and not reverified). Five options and immediate post-submission review are practice design decisions, not claims about the unpublished exam interface or grading process.
+## Maintenance
 
-## Files
-
-No build step is required; GitHub Pages serves these files directly.
+GitHub Pages serves these files directly. No build step is required.
 
 | File | Purpose |
 | --- | --- |
-| index.html / style.css | Accessible interface |
-| questions.js | Original legacy question bank and topic blueprint |
-| mock-questions.js | 200 new original mock items |
-| app.js | Exam and study modes, scoring, history |
-| sw.js | Versioned offline app shell |
-| check.js | Question structure and blueprint validations |
+| index.html and style.css | Interface and responsive layouts |
+| questions.js and mock-questions.js | Topic weights, original bank and mock papers A and B |
+| lessons.js | Guided paper, concepts, DMBOK reading locations and mock mappings |
+| choice-notes.js | Explanations for incorrect choices in A and B, in source option order |
+| study-engine.js | Local lookup, option comparison and reference formatting |
+| tutor.js | Guided lessons, chat, browser model, local PDF links and review archive |
+| app.js | Exam modes, scoring, navigation and progress |
+| sw.js | Versioned offline assets |
 
-Run `node check.js` and `node app-check.js` after changes. The latter runs state and scoring regression tests in a minimal DOM harness. Each item has a unique ID, topic, prompt, 5 options, zero-indexed correct answer (`a`) and rationale (`why`). Preserve IDs for progress compatibility; assign new IDs to new questions.
-
-CDMP and DMBOK are DAMA's marks. This project is not endorsed by or affiliated with DAMA. No actual examination materials or textbook extracts have been reproduced in the newly added questions.
+Run `node check.js` and `node app-check.js` after changes. The second command uses a lightweight DOM and simulated model for regression checks. Preserve question IDs for progress compatibility. If you reorder source options, update the associated notes. Bump the offline cache version in sw.js when shipping app changes.
