@@ -2,6 +2,15 @@
 
 [Practise for Data Management Fundamentals](https://viriolo.github.io/cdmp-practice-exams/) or [open the study tutor](https://viriolo.github.io/cdmp-practice-exams/#tutor).
 
+## [Learn by patterns](https://viriolo.github.io/cdmp-practice-exams/#patterns)
+
+Open **Patterns** to compare two versions of one workplace situation. The highlighted detail explains why the concept changes. **Browse patterns** searches 66 comparisons across the 14 topics. Each comparison has a reading link for the relevant DMBOK section.
+
+- **Try 4 cases** tests the same distinction in different settings. Choose a concept, or select **Show the clue** first. The feedback contrasts both rules.
+- **Mix 5 patterns** draws one case from each of five comparisons and favours recent exam mistakes and cases that still need work. **Retry weak cases** revisits mistakes and answers that required a clue.
+- Each of the 264 practice cases keeps its latest outcome in this browser. Progress separates correct unaided answers, correct answers with a clue and mistakes. These exercises leave exam scores, the active session and topic accuracy unchanged. Progress backups include the outcomes. Restoring an older backup without them clears them.
+- There are direct links from 310 questions, including all 100 in Guided mock C. Other questions point to the topic. Results suggest comparisons for linked mistakes. The Patterns page uses the latest submitted answer per question in the 15 stored reviews, ignores blanks and prioritises repeated trouble. Pattern practice stays locked while a timed attempt is running.
+
 ## [Mock D · Workplace scenarios](https://viriolo.github.io/cdmp-practice-exams/#mock-d)
 
 Choose standard, ESL or untimed study, then **Start Mock D**. The paper contains 90 short workplace cases and 10 direct concept checks. Each question has five options, feedback for each choice, a second example and two DMBOK reading pointers. The 90/10 split is a practice design choice. The published blueprint specifies the subject weights and timing.
@@ -44,6 +53,8 @@ GitHub Pages serves these files directly. No build step is required.
 | choice-notes.js | Worked examples and explanations for incorrect choices in A and B, in source option order |
 | study-engine.js | Local lookup, option comparison and reference formatting |
 | tutor.js | Guided lessons, chat, browser model, local PDF links and review archive |
+| pattern-cases.js | Paired scenarios, hidden clues, question links and reading keys |
+| patterns.js | Contrast lessons, practice, recommendations and local outcomes |
 | app.js | Exam modes, scoring, navigation and progress |
 | sw.js | Versioned offline assets |
 

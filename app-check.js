@@ -27,9 +27,9 @@ function boot(initial = {}, time = 1000000, LanguageModel) {
     Date:class extends Date{static now(){ return now; }}, setInterval(){}, clearInterval(){}, setTimeout(){}, clearTimeout(){},
     addEventListener(){}, console, AbortController, LanguageModel, URL, Blob,
   });
-  vm.runInContext(['questions.js','mock-questions.js','lessons.js','choice-notes.js','mock-d.js','study-engine.js','tutor.js'].map(read).join('\n'),C);
+  vm.runInContext(['questions.js','mock-questions.js','lessons.js','choice-notes.js','mock-d.js','study-engine.js','tutor.js','pattern-cases.js','patterns.js'].map(read).join('\n'),C);
   const source = read('app.js').replace(/\nroute\(\);\nif \('serviceWorker'/, `
-globalThis.test = { tutor, app, restore, progress, weightedPaper, begin, open, route, leave, choose, clearAnswer, flag, go, sheet, submit, finish, checkDeadline, home, results, topicLevels, level, get S(){return S}, get stats(){return stats}, get history(){return history}, get BY(){return BY}, get TOPICS(){return TOPICS} };
+globalThis.test = { patterns, tutor, app, restore, progress, weightedPaper, begin, open, route, leave, choose, clearAnswer, flag, go, sheet, submit, finish, checkDeadline, home, results, topicLevels, level, get S(){return S}, get stats(){return stats}, get history(){return history}, get BY(){return BY}, get TOPICS(){return TOPICS} };
 route();
 if ('serviceWorker'`);
   vm.runInContext(source,C);
@@ -79,6 +79,109 @@ const contents = el => el?.nodeType ? [el.textContent, ...el.children.map(conten
 const getEl = (el,test) => el?.nodeType ? test(el) ? el : el.children.map(c=>getEl(c,test)).find(Boolean) : null;
 const byClass = (el,cls) => getEl(el,n=>n.className?.split(' ').includes(cls));
 const visit = (env, path) => {env.C.location.hash='#'+path;env.t.route();return env.t.app;};
+// Exercise all pairs through the same buttons as the learner, regardless of display order.
+function testPatterns() {
+  const env = boot(), library = vm.runInContext('PATTERNS',env.C);
+  const cases = new Set(), pathIds = new Set(), mapped = new Set();
+  const at = (node,cls) => byClass(node,cls);
+  const screen = env.t.app;
+  const items = node => node?.nodeType ? [node, ...node.children.flatMap(items)] : [];
+  const match = (node,cls) => items(node).filter(n=>n.className?.split(' ').includes(cls));
+  const has = (node,name) => !!getEl(node,n=>n.name===name);
+  const click = name => env.click(name,screen);
+  assert.equal(library.length,66);
+  assert.equal(new Set(library.map(p=>p.topic)).size,14);
+  for(const pair of library) {
+    assert.match(pair.id,/^[a-z-]+$/);
+    assert(!pathIds.has(pair.id));pathIds.add(pair.id);
+    assert(pair.sides.length===2 && pair.sides[0].name!==pair.sides[1].name);
+    assert(pair.ids.length && new Set(pair.ids).size===pair.ids.length);
+    for(const id of pair.ids) {
+      assert(env.t.BY[id],id);mapped.add(id);
+    }
+    const keys = new Map();
+    for(const [k,side] of pair.sides.entries()) {
+      assert(side.name && side.rule && side.cases.length===2);
+      assert(vm.runInContext('StudyEngine.locationFor('+JSON.stringify(side.ref)+').label',env.C));
+      for(const s of [side.example,...side.cases]) assert.match(s,/^[^*]*\*[^*]+\*[^*]*$/);
+      for(const [j,s] of side.cases.entries()) {
+        assert(!cases.has(s));cases.add(s);
+        keys.set(s.replaceAll('*',''),{side,slot:2*k+j});
+      }
+    }
+    visit(env,'patterns/'+pair.id);
+    assert.equal(match(screen,'pattern-side').length,2);
+    assert.equal(items(screen).filter(n=>n.name==='mark').length,2);
+    assert(at(screen,'reading'));
+    click('Try 4 cases');
+    for(let i=0;i<4;i++){
+      assert(!has(screen,'mark'));
+      const text=contents(at(screen,'pattern-test-case')).trim();
+      const answer=keys.get(text);assert(answer,text);keys.delete(text);
+      const choices=match(screen,'pattern-option');
+      const correct=choices.find(o=>contents(o).endsWith(answer.side.name));
+      const wrong=choices.find(o=>o!==correct);
+      assert.equal(choices.length,2);assert(correct && wrong);
+      if(i===1) {click('Show the clue');assert(has(screen,'mark'));}
+      (i===0?wrong:correct).click();
+      assert(choices.every(o=>o.disabled));
+      assert(has(screen,'mark'));
+      assert(contents(at(screen,'pattern-note')).includes(answer.side.rule));
+      assert.equal(env.t.patterns.data()[pair.id][answer.slot],[1,2,3,3][i]);
+      click(i===3?'See results':'Next case →');
+    }
+    assert.equal(keys.size,0);
+    assert.match(contents(screen),/2 of 4 correct unaided/);
+    assert.equal(match(screen,'pattern-recap').length,4);
+  }
+  assert.equal(cases.size,264);
+  assert(Object.values(env.t.BY).filter(q=>q.guide).every(q=>mapped.has(q.id)));
+  assert.equal(mapped.size,310);
+  assert.equal(env.t.S,null);
+  assert.equal(env.t.history.length,0);
+  assert.equal(Object.keys(env.t.stats).length,0);
+  const back=boot(Object.fromEntries(env.data));
+  assert.match(contents(visit(back,'progress')),/132 of 264 correct unaided/);
+  const home=visit(back,'patterns');
+  back.click('Browse patterns',home);
+  const dlg=back.C.document.querySelector('#dlg');
+  const search=getEl(dlg,n=>n.attrs.type==='search');
+  const picker=getEl(dlg,n=>n.name==='select');
+  assert.equal(match(dlg,'pattern-list-item').length,66);
+  search.value='RPO';search.input();
+  assert.equal(match(dlg,'pattern-list-item').length,1);
+  search.value='';picker.value='Data Ethics';picker.change();
+  assert.equal(match(dlg,'pattern-list-item').length,2);
+  back.click('Close');
+  back.click('Mix 5 patterns',home);
+  const mixed=new Set();
+  for(let i=0;i<5;i++){
+    const stem=contents(at(home,'pattern-test-case')).trim();
+    const pair=library.find(p=>p.sides.some(s=>s.cases.some(c=>c.replaceAll('*','')===stem)));
+    assert(pair && !mixed.has(pair.id));mixed.add(pair.id);
+    match(home,'pattern-option')[0].click();
+    back.click(i===4?'See results':'Next case →',home);
+  }
+  assert.equal(mixed.size,5);
+  assert.equal(match(home,'pattern-recap').length,5);
+  back.t.patterns.restore({recovery:[3,3,2,3]});
+  visit(back,'patterns/recovery');
+  back.click('Retry weak cases',home);
+  assert.match(contents(home),/1 of 1/);
+  const only=library.find(p=>p.id==='recovery');
+  assert(contents(home).includes(only.sides[1].cases[0].replaceAll('*','')));
+  match(home,'pattern-option').find(o=>contents(o).includes(only.sides[1].name)).click();
+  back.click('See results',home);
+  assert.equal(back.t.patterns.data().recovery[2],3);
+  back.click('Back to lesson',home);
+  assert(!contents(home).includes('Retry weak cases'));
+  assert(!back.t.patterns.known({unknown:[3,2,1,0]}));
+  assert(!back.t.patterns.known({recovery:[9,1,3,2]}));
+  assert(!back.t.patterns.known({recovery:[3,1]}));
+  assert(back.t.patterns.known({recovery:[0,1,2,3]}));
+  console.log('Patterns passed: 66 comparisons, 264 unique cases, 310 question links, hint and unaided outcomes, search, filters, mixed practice and persistence.');
+}
+testPatterns();
 const wait = () => new Promise(resolve=>setImmediate(resolve));
 (async()=>{
   // Run the featured paper from the actual home control in each mode.
@@ -164,6 +267,51 @@ const wait = () => new Promise(resolve=>setImmediate(resolve));
   back.click('Restore');assert.equal(back.t.tutor.reviews()[0].S.ans[target],0);
   assert(!back.t.tutor.valid({...hist[0],title:{onclick:'bad'}}));
   assert(!back.t.tutor.valid({...hist[0],S:{...hist[0].S,perm:{}}}));
+  const patternEnv=boot();
+  const pt=patternEnv.t, pv=path=>visit(patternEnv,path);
+  pt.begin('Test review',['L-023','L-024','MD-083'],'study');
+  const ps=pv('sit');
+  pt.go(pt.S.ids.indexOf('L-023'));
+  assert(!byClass(ps,'pattern-inline'));
+  pt.choose(pt.BY['L-023'].opts.indexOf('Consistency'));
+  assert.match(contents(byClass(ps,'pattern-inline')),/Consistency vs Accuracy/);
+  const openPattern = getEl(byClass(ps,'pattern-inline'),n=>n.name==='a').attrs.href;
+  assert.equal(openPattern,'#patterns/consistency-accuracy/sit');
+  pv(openPattern.slice(1));assert.match(contents(ps),/Resume study/);
+  patternEnv.click('Try 4 cases',ps);
+  byClass(ps,'pattern-option').click();
+  assert.equal(pt.S.ids[pt.S.cur],'L-023');assert.equal(pt.history.length,0);
+  pv('sit');pt.go(pt.S.ids.indexOf('L-024'));pt.choose(pt.BY['L-024'].a);
+  pt.finish();pv('result');
+  assert.match(contents(ps),/Patterns to revisit/);
+  assert.match(contents(byClass(ps,'pattern-rec')),/Consistency vs Accuracy/);
+  assert.doesNotMatch(contents(ps),/Recovery point objective \(RPO\)/);
+  const detail=pt.tutor.reviews()[0];
+  pv('tutor/'+detail.t+'/'+(detail.S.ids.indexOf('L-023')+1));
+  const returnURL=getEl(byClass(ps,'pattern-inline'),n=>n.name==='a').attrs.href;
+  assert.equal(returnURL,'#patterns/consistency-accuracy/'+patternEnv.C.location.hash.slice(1));
+  pv('patterns');assert.match(contents(ps),/Suggested from a missed answer/);
+  assert.match(contents(ps),/Consistency vs Accuracy/);
+  pv('progress');
+  const manual={app:'cdmp-practice',v:3,history:[],stats:{},saved:[],reviews:[],patterns:{recovery:[3,2,1,0]}};
+  const importFile = d => pt.restore({target:{files:[{text:async()=>JSON.stringify(d)}]}});
+  await importFile(manual);
+  patternEnv.click('Restore');
+  assert.match(contents(ps),/1 of 264 correct unaided/);
+  await importFile({...manual,patterns:{recovery:[3,3,4,3]}});
+  assert(!patternEnv.C.document.querySelector('#dlg').open);
+  assert.equal(pt.patterns.data().recovery[2],1);
+  await importFile(data);patternEnv.click('Restore');
+  assert(!patternEnv.data.has('cdmp:patterns'));
+  pt.patterns.restore(manual.patterns);
+  patternEnv.click('Clear everything',ps);patternEnv.click('Clear everything');
+  assert(!patternEnv.data.has('cdmp:patterns'));
+  pv('patterns/unknown');assert(byClass(ps,'pattern-pair'));
+  const protectedView=visit(y,'patterns/recovery');
+  assert.match(contents(protectedView),/Timed exam in progress/);
+  assert(!byClass(protectedView,'pattern-map'));
+  assert(!byClass(visit(y,'progress'),'pattern-title'));
+  console.log('Patterns passed: matching a real distractor, preserving the study question, skipping blanks, results, tutor navigation, timed lock, backups and reset.');
   let creates=0,closed=0,answer='A stored value can disagree with reality.';
   const ai=boot({},1000000,{
     availability:async()=> 'available',

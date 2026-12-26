@@ -1,5 +1,5 @@
 // Tutor views share the app's local state. Chat and selected PDF stay in this tab.
-function createTutor({ h, btn, draw, store, toast, BY, shuffle, begin, timedAttempt, guidedAttempt, resume, saveBtn }) {
+function createTutor({ h, btn, draw, store, toast, BY, shuffle, begin, timedAttempt, guidedAttempt, resume, saveBtn, patternHelp }) {
   const E = StudyEngine, letters = 'ABCDE', limit = 15;
   const grade = (s,id) => s.ans[id] == null ? 'Unanswered' : s.ans[id] === BY[id].a ? 'Correct' : 'Incorrect';
   const valid = r => r && Number.isFinite(r.t) && typeof r.title==='string' && Number.isInteger(r.n) &&
@@ -171,7 +171,7 @@ function createTutor({ h, btn, draw, store, toast, BY, shuffle, begin, timedAtte
     wrap.append(btn('Try a related question',next,'.quiet'));
     return wrap;
   }
-  function panel(q,s) {
+  function panel(q,s,result) {
     const choice=s.ans[q.id],order=s.perm[q.id],l=E.lesson(q,choice);
     const answered=choice!=null;
     const right=choice===q.a;
@@ -195,6 +195,7 @@ function createTutor({ h, btn, draw, store, toast, BY, shuffle, begin, timedAtte
         l.negative && h('p',h('strong','Watch the wording. '),'Look for the exception or the least accurate statement.'),
         h('p',l.definition),
         l.clue && h('p',h('b','Key clue. '),l.clue)),
+      patternHelp(q,choice,result),
       h('details.tutor-details',h('summary','How this fits into '+q.topic),h('p',domain.why),h('p',domain.example),reference(E.references(domain)[0])),
       h('details.tutor-details',h('summary','Compare answer choices'),h('div.row',controls),compare),
       h('details.tutor-details',h('summary',q.guide || q.mock?'See another example':'See a related example'),
@@ -224,7 +225,9 @@ function createTutor({ h, btn, draw, store, toast, BY, shuffle, begin, timedAtte
     draw(h('div.in.tutor-home.stack',h('h1','Study tutor'),
       h('div.hub-grid',h('div.stack',h('section.start-lesson.stack',h('h2','Guided mock C'),
         h('p','100 untimed questions. Learn from each answer and find the relevant pages in the book.'),
-        h('div',guidedButton())),recordsView()),
+        h('div',guidedButton())),h('section.stack',h('h2','Learn by patterns'),
+          h('p','Compare two similar cases. Find the detail that changes the answer, then try it in a different setting.'),
+          h('div',h('a.btn.go',{href:'#patterns'},'Explore patterns'))),recordsView()),
         h('section.ask-home.stack',chat(),sources([])))));
   }
   function review(r,target) {
@@ -253,7 +256,7 @@ function createTutor({ h, btn, draw, store, toast, BY, shuffle, begin, timedAtte
             h('h2.stem',q.q),h('div.opts',s.perm[id].map((o,i)=>h('div.opt'+(o===q.a?'.yes':o===s.ans[id]?'.no':''),
               h('b',letters[i]),h('span',q.opts[o],o===q.a?h('strong.choice-label',o===s.ans[id]?'Correct · your answer':'Correct answer'):o===s.ans[id]?h('strong.choice-label','Your answer'):null)))),
             h('div.row.between',saveBtn(q),h('span.muted.small',Math.round(s.spent?.[id]||0)+' sec on this question')),nav()),
-          h('section.stack',panel(q,s),h('div.bottom-nav',nav()))) :
+          h('section.stack',panel(q,s,r),h('div.bottom-nav',nav()))) :
           h('div.stack',h('p.muted','No questions match these filters.'),h('div',btn('Show all questions',()=>{filter='all';topic='';move(0);},'.go')))));
     }
     paint();
@@ -267,5 +270,5 @@ function createTutor({ h, btn, draw, store, toast, BY, shuffle, begin, timedAtte
     const [,key,target]=hash.split('/'), rec=archive.find(r=>String(r.t)===key);
     if(rec) review(rec,/^\d+$/.test(target) ? Number(target) : 0);else hub();
   }
-  return { startGuided, guidedButton, panel, route, remember, reviews, restore, clear, cancel, reviewLink, valid };
+  return { startGuided, guidedButton, panel, sources, route, remember, reviews, restore, clear, cancel, reviewLink, valid };
 }

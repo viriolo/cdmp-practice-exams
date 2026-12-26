@@ -1,6 +1,7 @@
 /* CDMP practice exams. Plain JavaScript, no build step.
    How it fits together:
      questions, mock-questions, lessons and mock-d  hold the question bank
+     pattern-cases / patterns  compare clues and track unscored case practice
      study-engine / tutor  provide offline lookup, local AI and attempt review
      store         saves progress in this browser (localStorage)
      home / sitting / results / progress  each draw one screen into <main id="app"> */
@@ -134,7 +135,7 @@ function home() {
       h('div.stack', h('h1', 'CDMP Fundamentals exam preparation'),
         h('p', `${QUESTIONS.length} independent questions across 14 topics. Sit a timed paper or learn one question at a time with the study tutor.`),
         lv != null && h('p', `Your weighted study accuracy: ${lv}% (not a prediction of your exam score).`),
-        h('div.row', tutor.guidedButton(), btn('10 quick questions', () => begin('Quick 10', shuffle(QUESTIONS).sort((a, b) => (stats[a.id]?.n || 0) - (stats[b.id]?.n || 0)).slice(0, 10).map(q => q.id), 'study')))),
+        h('div.row', tutor.guidedButton(), h('a.btn', {href:'#patterns'}, 'Learn by patterns'), btn('10 quick questions', () => begin('Quick 10', shuffle(QUESTIONS).sort((a, b) => (stats[a.id]?.n || 0) - (stats[b.id]?.n || 0)).slice(0, 10).map(q => q.id), 'study')))),
       h('div.map', { 'aria-label': lv == null ? 'Exam weighting by topic' : 'Your accuracy by topic' }, levels.map(t => h('div', h('span', { title: t.name }, t.name), h('i', h('b', width(lv == null ? t.weight / 11 * 100 : t.p || 0))), h('span.num', lv == null ? `${t.weight}%` : t.p == null ? '–' : `${t.p}%`)))))),
     h('section.in.lesson-invite',
       h('div', h('h2', 'Guided mock C · 100 untimed questions'),
@@ -225,7 +226,9 @@ function sheet(filter = 'all') {
 const source = q => h('p.small.muted', 'DAMA-DMBOK2 Revised · ' + StudyEngine.formatRef(StudyEngine.references(q)[0]));
 const saveBtn = q => { const b = btn('', () => { toggleSaved(q.id); paint(); }); const paint = () => { const on = saved.includes(q.id); b.textContent = on ? '★ Saved' : '☆ Save'; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }; paint(); return b; };
 
-const tutor = createTutor({ h, btn, draw, store, toast, BY, shuffle, begin, timedAttempt: () => timed(S), guidedAttempt: () => S?.title==='Guided mock C', resume: open, saveBtn });
+const tutor = createTutor({ h, btn, draw, store, toast, BY, shuffle, begin, timedAttempt: () => timed(S), guidedAttempt: () => S?.title==='Guided mock C', resume: open, saveBtn,
+  patternHelp: (q,choice,r) => patterns.inTutor(q,choice,r) });
+const patterns = createPatterns({h, btn, draw, store, toast, shuffle, dlg, tutor, BY, session: () => S, resume: open});
 
 function question(focus = false, keep = false) {
   tutor.cancel();
@@ -313,6 +316,7 @@ function results() {
       big && h('p.small', 'Benchmarks: 60% Associate, 70% Practitioner, 80% Master. Practitioner and Master also require specialist exams; Master has experience requirements. This is a practice score, not certification.'),
       !big && h('p.small', 'Study or mini-mock score, not a full timed exam benchmark.'),
       big && h('div.scale', { 'aria-hidden': 'true' }, h('b', width(p)), [60, 70, 80].map(m => h('span', { style: `left:${m}%` }, h('em', m)))), h('div.row', tutor.reviewLink(R,null,'Review with tutor','.sun'), missed.length > 0 && btn(`Retry the ${missed.length} missed`, () => begin('Missed questions', missed, 'study')), btn('Home', () => { location.hash = 'home'; }))))),
+    patterns.suggestions(R),
     h('section.sec.in.stack', h('h2', 'Score by topic'), h('p.muted', weak.length ? `Reread first: ${weak.slice(0, 3).map(t => `chapter ${t.ch} (${t.name})`).join(', ')}.` : 'No topic fell below 60%.'), h('div.bars.cols', T.map(t => { const [r, n] = R.topics[t.name], x = pct(r, n); return h('div' + (x < PASS ? '.weak' : ''), h('span', t.name), h('span.num', `${r} of ${n}`), h('i', h('b', width(x)))); }))),
     h('section.sec.in.stack', h('h2', 'Review answers'), controls, list));
 }
@@ -328,12 +332,13 @@ function progress() {
       h('div.facts', h('div', h('b.num', `${seen.length}/${QUESTIONS.length}`), 'questions seen'), h('div', h('b.num', seen.filter(isMissed).length), 'to revisit'), h('div', h('b.num', history.length), 'attempts')))),
     h('section.sec.in.stack', h('h2', 'Accuracy by topic'), h('div.bars.cols', topicLevels().map(t => h('div' + (t.p != null && t.p < PASS ? '.weak' : ''), h('span', t.name), h('span.num.muted', t.p == null ? 'not started' : `${t.p}% · ${t.seen} of ${t.total} seen`), h('i', h('b', width(t.p || 0))))))),
     full.length > 0 && h('section.sec.in.stack', h('h2', 'Full timed attempts, oldest to newest'), h('div.trend', full.map(x => { const p = pct(x.right, x.n); return h('div' + (p < PASS ? '.low' : ''), { title: `${x.title}, ${new Date(x.t).toLocaleDateString()}` }, `${p}%`, h('i', { style: `height:${Math.max(3, p * .8)}%` })); })), h('p.muted.small', 'Red bars are below the 60% pass mark.')),
+    patterns.progress(),
     h('section.sec.in.stack', h('h2', 'Recent attempts'), history.length ? h('ul.hist', history.slice(0, 15).map(x => h('li', h('span', x.title, h('span.muted.small', ` · ${new Date(x.t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`)), h('div.row', h('b.num', `${x.right}/${x.n}`), attempts.has(x.t) && tutor.reviewLink(attempts.get(x.t), null, 'Review with tutor', '.quiet'))))) : h('p.muted', 'Nothing yet.')),
     h('section.sec.in.stack', h('h2', 'Back up your progress'), h('p.muted', 'Progress is saved only in this browser. Download a backup to move it to another phone or computer.'),
-      h('div.row', btn('Download backup', backup), btn('Restore backup', () => file.click()), btn('Clear everything', () => ask('Clear all progress?', 'This removes your scores, saved questions and any attempt in progress from this browser. It cannot be undone.', 'Clear everything', () => { tutor.clear(); ['stats', 'saved', 'history', 'session', 'result'].forEach(store.del); stats = {}; saved = []; history = []; S = null; progress(); toast('Progress cleared.'); })), file)));
+      h('div.row', btn('Download backup', backup), btn('Restore backup', () => file.click()), btn('Clear everything', () => ask('Clear all progress?', 'This removes your scores, saved questions and any attempt in progress from this browser. It cannot be undone.', 'Clear everything', () => { tutor.clear(); patterns.restore({}); ['stats', 'saved', 'history', 'session', 'result'].forEach(store.del); stats = {}; saved = []; history = []; S = null; progress(); toast('Progress cleared.'); })), file)));
 }
 function backup() {
-  const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify({ app: 'cdmp-practice', v: 2, stats, saved, history, reviews: tutor.reviews() })], { type: 'application/json' })), download: 'cdmp-progress.json' });
+  const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify({ app: 'cdmp-practice', v: 3, stats, saved, history, reviews: tutor.reviews(), patterns: patterns.data() })], { type: 'application/json' })), download: 'cdmp-progress.json' });
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 async function restore(e) {
@@ -341,9 +346,10 @@ async function restore(e) {
     const d = JSON.parse(await e.target.files[0].text());
     if (d.app !== 'cdmp-practice' || !Array.isArray(d.history) || !Array.isArray(d.saved) || !d.stats || typeof d.stats !== 'object'
         || !d.history.every(r => r && typeof r.title === 'string' && Number.isFinite(r.t) && Number.isInteger(r.right) && Number.isInteger(r.n))
+        || (d.patterns !== undefined && !patterns.known(d.patterns))
         || (d.reviews != null && (!Array.isArray(d.reviews) || !d.reviews.every(tutor.valid)))) throw 0;
     ask('Restore this backup?', `It holds ${plural(d.history.length, 'attempt')}. It replaces the progress in this browser.`, 'Restore', () => {
-      tutor.restore(d.reviews); stats = d.stats; saved = d.saved.filter(id => Object.hasOwn(BY,id)); history = d.history; store.set('stats', stats); store.set('saved', saved); store.set('history', history); progress(); toast('Backup restored.');
+      tutor.restore(d.reviews); patterns.restore(d.patterns); stats = d.stats; saved = d.saved.filter(id => Object.hasOwn(BY,id)); history = d.history; store.set('stats', stats); store.set('saved', saved); store.set('history', history); progress(); toast('Backup restored.');
     });
   } catch { toast('That file is not a backup from this app.'); }
   e.target.value = '';
@@ -353,12 +359,13 @@ async function restore(e) {
 function route() {
   tutor.cancel();
   const v = location.hash.slice(1) || 'home', isTutor = v === 'tutor' || v.startsWith('tutor/');
-  const active = isTutor ? 'tutor' : v === 'mock-d' ? 'home' : v;
+  const isPattern = v === 'patterns' || v.startsWith('patterns/');
+  const active = isPattern ? 'patterns' : isTutor ? 'tutor' : v === 'mock-d' ? 'home' : v;
   if (dlg.open) dlg.close();
   if (v !== 'sit' && sitting()) leave();
   if (checkDeadline()) return;
   document.querySelectorAll('.top nav a').forEach(a => a.getAttribute('href') === '#' + active ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  if (isTutor) tutor.route(v); else if (v === 'sit' && S) open(); else if (v === 'result') results(); else if (v === 'progress') progress(); else {
+  if (isPattern) patterns.route(v); else if (isTutor) tutor.route(v); else if (v === 'sit' && S) open(); else if (v === 'result') results(); else if (v === 'progress') progress(); else {
     home();
     if (v === 'mock-d') $('#mock-d')?.scrollIntoView({ block: 'start' });
   }
