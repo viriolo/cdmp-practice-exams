@@ -2,6 +2,16 @@
 
 [Practise for Data Management Fundamentals](https://viriolo.github.io/cdmp-practice-exams/) or [open the study tutor](https://viriolo.github.io/cdmp-practice-exams/#tutor).
 
+## [Explore the concept map](https://viriolo.github.io/cdmp-practice-exams/#patterns/map)
+
+The map links 117 concepts from the pattern lessons. Solid lines compare ideas that are easy to confuse. Dashed lines show how two ideas work together. Choose a branch to read a workplace example and find the relevant pages in DAMA-DMBOK2 Revised. **Explore** moves the selected concept to the centre.
+
+- Use **Find a concept** to search by name, acronym or topic. **Needs practice** shows concepts from cases you missed or answered with a clue.
+- Use **Connect two concepts** to trace a route from the centre to another concept. Try [Business glossary → Data standard → Validity → Accuracy](https://viriolo.github.io/cdmp-practice-exams/#patterns/map/path/business-glossary/accuracy). Open any link to see what connects those two ideas.
+- Choose **Follow a workplace case** to work through a [misdirected delivery](https://viriolo.github.io/cdmp-practice-exams/#patterns/map/case/delivery/0), a system outage, an invoice counted incorrectly or a change in staff permissions.
+
+These connections are teaching examples. A route shows one way to relate concepts and does not imply a hierarchy or a sequence of causes. The map works offline after the app is cached. It uses existing local practice results and stays locked during timed attempts.
+
 ## [Learn by patterns](https://viriolo.github.io/cdmp-practice-exams/#patterns)
 
 Open **Patterns** to compare two versions of one workplace situation. The highlighted detail explains why the concept changes. **Browse patterns** searches 66 comparisons across the 14 topics. Each comparison has a reading link for the relevant DMBOK section.
@@ -54,6 +64,8 @@ GitHub Pages serves these files directly. No build step is required.
 | study-engine.js | Local lookup, option comparison and reference formatting |
 | tutor.js | Guided lessons, chat, browser model, local PDF links and review archive |
 | pattern-cases.js | Paired scenarios, hidden clues, question links and reading keys |
+| concept-links.js | Directional labels, examples for 94 additional connections and four guided cases |
+| concept-map.js | Interactive diagram, route search and book links |
 | patterns.js | Contrast lessons, practice, recommendations and local outcomes |
 | app.js | Exam modes, scoring, navigation and progress |
 | sw.js | Versioned offline assets |

@@ -2,6 +2,7 @@
    How it fits together:
      questions, mock-questions, lessons and mock-d  hold the question bank
      pattern-cases / patterns  compare clues and track unscored case practice
+     concept-links / concept-map  connect the pattern lessons and trace workplace cases
      study-engine / tutor  provide offline lookup, local AI and attempt review
      store         saves progress in this browser (localStorage)
      home / sitting / results / progress  each draw one screen into <main id="app"> */
@@ -140,7 +141,7 @@ function home() {
     h('section.in.lesson-invite',
       h('div', h('h2', 'Guided mock C · 100 untimed questions'),
         h('p.muted', 'Compare your choice with the best answer, explore an example and find the relevant DMBOK pages. You can also review a completed paper.')),
-      h('a.btn.go', {href:'#tutor'}, 'Open study tutor →')),
+      h('div.row', h('a.btn', {href:'#patterns/map'}, 'Concept map'), h('a.btn.go', {href:'#tutor'}, 'Open study tutor →'))),
     h('section.sec.in.stack', { id: 'mock-d' }, h('div.row.between', h('h2', 'Exam simulation'), h('a.small', { href: 'https://cdmp.info/about/', target: '_blank', rel: 'noopener noreferrer' }, 'Official exam blueprint ↗')),
       h('p.muted', 'Full mocks: 100 questions across all 14 topics. Choose one answer per question. Timed mode never pauses and reveals results only after submission.'),
       h('fieldset.seg', h('legend', 'Mode'), [['std', 'Standard · 90 min', 'Strict countdown for full paper'], ['esl', 'ESL · 110 min', 'For eligible non-native English speakers'], ['study', 'Untimed study', 'Feedback after each answer']].map(([v, a, b]) => radio('mode', v, a, b, mode, () => { mode = v; store.set('mode', v); }))),

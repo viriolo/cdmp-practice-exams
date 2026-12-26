@@ -1,6 +1,6 @@
 // Versioned app-shell cache: install as a unit and retain offline practice.
-const CACHE = 'cdmp-practice-v6';
-const FILES = ['./', 'index.html', 'style.css', 'questions.js', 'mock-questions.js', 'lessons.js', 'choice-notes.js', 'mock-d.js', 'study-engine.js', 'tutor.js', 'pattern-cases.js', 'patterns.js', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'cdmp-practice-v7';
+const FILES = ['./', 'index.html', 'style.css', 'questions.js', 'mock-questions.js', 'lessons.js', 'choice-notes.js', 'mock-d.js', 'study-engine.js', 'tutor.js', 'pattern-cases.js', 'concept-links.js', 'concept-map.js', 'patterns.js', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const name of await caches.keys()) if (name !== CACHE && name.startsWith('cdmp-practice')) await caches.delete(name);

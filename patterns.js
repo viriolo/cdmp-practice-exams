@@ -99,6 +99,8 @@ function createPatterns({h, btn, draw, store, toast, shuffle, dlg, tutor, BY, se
     const refs = [...new Set(p.sides.map(s => String(s.ref)))].map(StudyEngine.locationFor);
     return h('details.tutor-details.pattern-ref',h('summary','Find it in the DMBOK'),tutor.sources(refs));
   }
+  const map = ConceptMap.create({h,btn,draw,dlg,tutor,marked,backLink,
+    needs:p=>count(p,retry)+count(p,helped)>0,score:p=>count(p,solo)});
   function inTutor(q,pick,result) {
     if (blocked()) return null;
     const p = match(q,pick);
@@ -108,7 +110,7 @@ function createPatterns({h, btn, draw, store, toast, shuffle, dlg, tutor, BY, se
       return related && link(related,'Explore patterns in '+q.topic,from,'.pattern-title');
     }
     return h('details.tutor-details.pattern-inline',h('summary','Spot the pattern · '+title(p)),
-      comparison(p),link(p,'Practise this pattern',from,'.btn.go'));
+      comparison(p),h('div.row',link(p,'Practise this pattern',from,'.btn.go'),map.mapLink(p,from,q.opts[q.a])));
   }
   // Recommend recent mistakes without counting unanswered items or treating a topic as a diagnosis.
   function priorities() {
@@ -148,6 +150,7 @@ function createPatterns({h, btn, draw, store, toast, shuffle, dlg, tutor, BY, se
     paint(); dlg.showModal(); search.focus();
   }
   function backLink(from) {
+    if (/^map\/[a-z0-9/-]+$/.test(from)) return h('a',{href:'#patterns/'+from},'← Back to concept map');
     if (from === 'result') return h('a',{href:'#result'},'← Back to results');
     if (from === 'progress') return h('a',{href:'#progress'},'← Back to progress');
     if (/^tutor\/\d+\/\d+$/.test(from)) return h('a',{href:'#'+from},'← Back to review');
@@ -162,6 +165,7 @@ function createPatterns({h, btn, draw, store, toast, shuffle, dlg, tutor, BY, se
       return;
     }
     const [,key,...rest] = hash.split('/'), from = rest.join('/');
+    if (key==='map') return map.show(rest);
     const recommendations = missedIn(tutor.reviews()).filter(x => count(x.p,solo)<4);
     const p = byId.get(key) || recommendations[0]?.p ||
       pairs.find(x => count(x,retry)) || pairs.find(x => count(x,solo)<4) || pairs[0];
@@ -177,7 +181,7 @@ function createPatterns({h, btn, draw, store, toast, shuffle, dlg, tutor, BY, se
       draw(h('div.in.pattern-home.stack',backLink(from),
         h('div.pattern-tools',
           h('div.row',h('b','Learn by patterns'),h('span.muted.small.num',(index+1)+' of '+pairs.length)),
-          h('div.row',btn('Browse patterns',()=>browse(p,from),'.quiet'),btn('Mix 5 patterns',mix,'.quiet'))),
+          h('div.row',map.mapLink(p,from),btn('Browse patterns',()=>browse(p,from),'.quiet'),btn('Mix 5 patterns',mix,'.quiet'))),
         h('div.pattern-heading',h('span.pattern-label',p.topic),heading,
           h('p.muted','Same situation, one detail changes. Compare the highlighted clues.')),
         comparison(p),

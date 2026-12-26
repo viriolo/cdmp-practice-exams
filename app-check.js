@@ -18,7 +18,7 @@ function boot(initial = {}, time = 1000000, LanguageModel) {
   }
   const document = {
     querySelector(s) { if (!elements.has(s)) elements.set(s, el(s)); return elements.get(s); },
-    querySelectorAll(){return [];}, createElement: el, addEventListener(k,v){this[k]=v;}, activeElement: null,
+    querySelectorAll(){return [];}, createElement: el, createElementNS: (_,tag)=>el(tag), addEventListener(k,v){this[k]=v;}, activeElement: null,
     body:{classList:{contains:k=>classes.has(k),add:k=>classes.add(k),remove:k=>classes.delete(k)}}
   };
   const C = vm.createContext({
@@ -27,7 +27,7 @@ function boot(initial = {}, time = 1000000, LanguageModel) {
     Date:class extends Date{static now(){ return now; }}, setInterval(){}, clearInterval(){}, setTimeout(){}, clearTimeout(){},
     addEventListener(){}, console, AbortController, LanguageModel, URL, Blob,
   });
-  vm.runInContext(['questions.js','mock-questions.js','lessons.js','choice-notes.js','mock-d.js','study-engine.js','tutor.js','pattern-cases.js','patterns.js'].map(read).join('\n'),C);
+  vm.runInContext(['questions.js','mock-questions.js','lessons.js','choice-notes.js','mock-d.js','study-engine.js','tutor.js','pattern-cases.js','concept-links.js','concept-map.js','patterns.js'].map(read).join('\n'),C);
   const source = read('app.js').replace(/\nroute\(\);\nif \('serviceWorker'/, `
 globalThis.test = { patterns, tutor, app, restore, progress, weightedPaper, begin, open, route, leave, choose, clearAnswer, flag, go, sheet, submit, finish, checkDeadline, home, results, topicLevels, level, get S(){return S}, get stats(){return stats}, get history(){return history}, get BY(){return BY}, get TOPICS(){return TOPICS} };
 route();
@@ -182,6 +182,108 @@ function testPatterns() {
   console.log('Patterns passed: 66 comparisons, 264 unique cases, 310 question links, hint and unaided outcomes, search, filters, mixed practice and persistence.');
 }
 testPatterns();
+
+// Walk the complete diagram, including both directions of every labelled connection.
+function testConceptMap() {
+  const env=boot(),screen=env.t.app, go=route=>visit(env,'patterns/map'+route);
+  const {nodes,between}=vm.runInContext('ConceptMap',env.C);
+  const stories=vm.runInContext('CONCEPT_STORIES',env.C);
+  const all=n=>n?.nodeType?[n,...n.children.flatMap(all)]:[];
+  const group=(root,cls)=>all(root).filter(n=>n.className?.split(' ').includes(cls));
+  const seen=new Set(['accuracy']);
+  let directed=0,comparisons=0,steps=0;
+  env.C.window.history={replaceState(_,__,hash){env.C.location.hash=hash;}};
+  for (const id of seen) {
+    const node=nodes.get(id);
+    assert.match(id,/^[a-z0-9-]+$/);
+    assert(node.links.length>=2 && node.links.length<=6);
+    assert.equal(new Set(node.links.map(e=>e.target)).size,node.links.length);
+    go('/'+id);
+    assert(contents(byClass(screen,'cm-core')).includes(node.name));
+    const buttons=group(screen,'cm-leaf'),paths=all(screen).filter(n=>n.name==='path');
+    assert.equal(buttons.length,node.links.length);
+    assert.equal(paths.length,buttons.length);
+    for(const e of node.links) {
+      const other=e.target;
+      assert(other!==node && other.links.some(r=>r.target===node));
+      seen.add(other.id);
+      const button=buttons.find(b=>getEl(b,n=>n.name==='strong').children[0]===other.name);
+      assert(contents(button).includes(e.label));
+      button.click();
+      assert.equal(env.C.location.hash,'#patterns/map/'+id+'/'+other.id);
+      assert.deepEqual(buttons.filter(b=>b.attrs['aria-pressed']==='true'),[button]);
+      const selected=paths.filter(p=>p.attrs['data-active']==='true');
+      assert.equal(selected.length,1);
+      assert.equal(selected[0].attrs['data-line'],other.id);
+      assert.equal(selected[0].attrs['stroke-dasharray'],e.pair?'none':'5 4');
+      const info=byClass(screen,'cm-info');
+      assert(contents(info).includes(e.pair?e.pair.setup:e.reason));
+      if (e.pair) comparisons++;
+      else assert(e.example && contents(info).includes(e.example));
+      assert(byClass(info,'ref-title'));
+      assert.equal(getEl(info,n=>n.name==='a').attrs.href,'#patterns/map/'+other.id+'/'+id);
+      directed++;
+    }
+  }
+  assert.equal(seen.size,nodes.size);assert.equal(seen.size,117);
+  assert.equal(directed,320);assert.equal(comparisons,132);
+  // Routes between any two concepts use only real edges and reverse exactly.
+  for (const a of nodes.values()) for (const b of nodes.values()) if (a.id<b.id) {
+    const path=between(a,b);
+    assert(path[0]===a && path.at(-1)===b);
+    assert.equal(path.length,new Set(path).size);
+    assert(path.slice(1).every((n,i)=>path[i].links.some(e=>e.target===n)));
+    const reverse=between(b,a).reverse();
+    assert(path.every((n,i)=>n===reverse[i]));
+  }
+  const dlg=env.C.document.querySelector('#dlg');
+  const search=term=>{
+    const input=getEl(dlg,n=>n.attrs.type==='search');
+    input.value=term; input.input();
+    return group(dlg,'pattern-list-item');
+  };
+  env.t.patterns.restore({recovery:[3,3,2,3]});
+  go('');
+  env.click('Find a concept',screen);
+  assert.equal(search('').length,117);
+  assert.equal(search('RPO').length,1);
+  assert.equal(search('authorization').length,1);
+  search('');
+  const filter=getEl(dlg,n=>n.name==='select');
+  filter.value='retry';filter.change();
+  assert.equal(group(dlg,'pattern-list-item').length,2);
+  env.click('Close');
+  go('/business-glossary/data-standard/progress');
+  env.click('Connect two concepts',screen);
+  assert.equal(search('').length,116);
+  const choice=search('accuracy')[0];
+  assert.equal(choice.attrs.href,'#patterns/map/path/business-glossary/accuracy/progress');
+  choice.click();assert(!dlg.open);
+  visit(env,choice.attrs.href.slice(1));
+  assert.deepEqual(group(screen,'cm-waypoint').map(n=>getEl(n,x=>x.name==='strong').children[0]),
+    ['Business glossary','Data standard','Validity','Accuracy']);
+  assert.equal(group(screen,'cm-bridge').length,3);
+  assert.equal(group(screen,'reading').length,3);
+  assert.match(contents(screen),/Back to progress/);
+  go('/path/invalid/accuracy');assert(byClass(screen,'cm-core'));
+  for (const s of stories) for (const [i,[id,action,example]] of s.steps.entries()) {
+    if(i) assert(nodes.get(s.steps[i-1][0]).links.some(e=>e.target.id===id));
+    const route='/case/'+s.id+'/'+i;
+    go(route);
+    const stops=group(screen,'cm-stop');
+    assert.equal(stops.length,s.steps.length);
+    assert.equal(stops[i].attrs['aria-current'],'step');
+    assert(contents(screen).includes(action) && contents(screen).includes(example));
+    assert(byClass(screen,'ref-title'));
+    visit(env,byClass(screen,'cm-lesson').attrs.href.slice(1));
+    assert(getEl(screen,n=>n.attrs.href==='#patterns/map'+route));
+    steps++;
+  }
+  assert.equal(stories.length,4);assert.equal(steps,19);
+  console.log('Map passed: 117 concepts, 160 two-way links, all 6,786 routes, search, practice filter, references and 19 steps in 4 workplace cases.');
+}
+testConceptMap();
+
 const wait = () => new Promise(resolve=>setImmediate(resolve));
 (async()=>{
   // Run the featured paper from the actual home control in each mode.
@@ -290,6 +392,13 @@ const wait = () => new Promise(resolve=>setImmediate(resolve));
   pv('tutor/'+detail.t+'/'+(detail.S.ids.indexOf('L-023')+1));
   const returnURL=getEl(byClass(ps,'pattern-inline'),n=>n.name==='a').attrs.href;
   assert.equal(returnURL,'#patterns/consistency-accuracy/'+patternEnv.C.location.hash.slice(1));
+  const fromReview=patternEnv.C.location.hash;
+  pv(byClass(ps,'cm-link').attrs.href.slice(1));
+  assert(byClass(ps,'cm-core'));
+  assert(getEl(ps,n=>n.attrs.href===fromReview));
+  const mapURL=patternEnv.C.location.hash;
+  pv(byClass(ps,'cm-lesson').attrs.href.slice(1));
+  assert(getEl(ps,n=>n.attrs.href===mapURL));
   pv('patterns');assert.match(contents(ps),/Suggested from a missed answer/);
   assert.match(contents(ps),/Consistency vs Accuracy/);
   pv('progress');
@@ -310,6 +419,11 @@ const wait = () => new Promise(resolve=>setImmediate(resolve));
   const protectedView=visit(y,'patterns/recovery');
   assert.match(contents(protectedView),/Timed exam in progress/);
   assert(!byClass(protectedView,'pattern-map'));
+  for(const path of ['patterns/map','patterns/map/case/outage/1','patterns/map/path/rpo/rto']){
+    const locked=visit(y,path);
+    assert.match(contents(locked),/Timed exam in progress/);
+    assert(!byClass(locked,'cm-home'));
+  }
   assert(!byClass(visit(y,'progress'),'pattern-title'));
   console.log('Patterns passed: matching a real distractor, preserving the study question, skipping blanks, results, tutor navigation, timed lock, backups and reset.');
   let creates=0,closed=0,answer='A stored value can disagree with reality.';
