@@ -310,6 +310,7 @@ function testBook(){
     assert.equal(match(view,'bk-badge').length,entries.length);
   }
   assert.equal(coverage.queue().length,5);
+  assert.match(coverage.plan().body,/untried sections/);
   const selected=coverage.queue().map(t=>t.r.id);
   assert.deepEqual(coverage.queue().map(t=>t.r.id),selected);
   assert.equal(new Set(coverage.queue().map(t=>t.r.ch)).size,5);
@@ -326,6 +327,8 @@ function testBook(){
   show('');
   const input=getEl(app,n=>n.attrs.type==='search'),filter=getEl(app,n=>n.name==='select');
   input.value='Hadoop';input.input();assert(links(app,'#book/14/3.2'));
+  assert.match(contents(app),/1 pattern\b/);
+  assert.doesNotMatch(contents(app),/\b1 patterns\b/);
   input.value='Ch. 15';input.input();assert.equal(match(app,'bk-section').length,21);
   input.value='';filter.value='terms';filter.change();
   assert.equal(match(app,'bk-concept').length,169);
@@ -357,6 +360,7 @@ function testBook(){
     if(i===1)env.click('Show the clue',app);
     const chosen=i===0?wrong:right;
     chosen.click();wrong.click();
+    if(!i)assert.match(coverage.plan().body,/Revisit 1 section check you missed/);
     assert.equal(coverage.data()[r.id].outcome,i===0?1:i===1?2:3);
     assert(contents(byClass(app,'pattern-note')).includes(r.rule));
     assert(has(app,'reading'));assert(has(app,'ask-panel'));

@@ -73,7 +73,8 @@ function createCoverage({h,btn,draw,toast,shuffle,store,tutor,patterns,stats,ses
   const patternLink=(p,r)=>h('a',{href:'#patterns/'+p.id+'/'+from(r)},title(p));
   const mapLink=(p,r,focus)=>h('a',{href:ConceptMap.forPair(p,from(r),focus)},'Concept map →');
   const weight=r=>chapters[r.ch-1].topic?.weight||0;
-  const signal=r=>r.main.length?attempts(r).length+' of '+r.main.length+' primary questions tried':
+  const countLabel=(n,label)=>n+' '+label+(n===1?'':'s');
+  const signal=r=>r.main.length?attempts(r).length+' of '+countLabel(r.main.length,'primary question')+' tried':
     r.related.length?'Related reading only':'Book practice only';
   const clue=s=>h('span',s.split('*').map((v,i)=>i===1?h('mark',v):v));
   const searchText=t=>t.toLowerCase().replaceAll('iz','is').replaceAll('modell','model').replace(/[^a-z0-9]+/g,' ').trim();
@@ -146,8 +147,13 @@ function createCoverage({h,btn,draw,toast,shuffle,store,tutor,patterns,stats,ses
   const QUESTIONS_BY_ID=new Map(QUESTIONS.map(q=>[q.id,q]));
   function plan(){
     const list=queue(),c=counts(lessons),n=lessons.filter(r=>missed(r).length).length;
-    const body=[c.retry+' section checks need another try. '+(lessons.length-c.tried)+' are new. '+n+
-      ' sections have a missed question in your saved exam history.',
+    const summary=[];
+    if(c.retry)summary.push('Revisit '+countLabel(c.retry,'section check')+' you missed or solved with a clue.');
+    if(n)summary.push('Missed questions in your saved exam history point to '+countLabel(n,'section')+'.');
+    if(!summary.length && list[0]?.p)summary.push('Start with a pattern you found difficult.');
+    if(!summary.length && c.tried<lessons.length)summary.push('Start with these untried sections. I give more weight to topics that appear more often on the exam.');
+    if(!summary.length)summary.push('Your last answer to every section check was correct without a clue. Try a mixed review to see what you remember.');
+    const body=[summary.join(' '),
       ...list.slice(0,3).map(({r,reason,p},i)=>(i+1)+'. '+(p?title(p):r.label)+' · Ch. '+r.ch+'\n'+reason)].join('\n\n');
     return {body,refs:list.slice(0,3).map(t=>E.locationFor(t.r.ref)),link:practiceLink('practice','Practise my gaps')};
   }
@@ -277,7 +283,6 @@ function createCoverage({h,btn,draw,toast,shuffle,store,tutor,patterns,stats,ses
       if(!links.some(a=>a.p===p))links.push({p});
     }
     const sideActions=links.map(({p,focus})=>h('div.row.between.bk-pair',patternLink(p,r),mapLink(p,r,focus)));
-    const counts=attempts(r).length;
     const bank=(list,other)=>h('details.tutor-details',
       h('summary',(other?'Related reading for ':'Primary reading for ')+list.length+' question'+(list.length===1?'':'s')),
       h('p.muted.small',other?'These questions point here for context.':'These questions start in this part of the book. A section may contain several different ideas.'),
@@ -295,7 +300,7 @@ function createCoverage({h,btn,draw,toast,shuffle,store,tutor,patterns,stats,ses
       r.terms.length>0 && h('section.stack',h('h2','Concepts in this section'),h('div',r.terms.map(termCard))),
       sideActions.length>0 && h('section.stack',h('h2','Explore the connections'),h('div',sideActions)),
       (r.main.length>0||r.related.length>0) && h('section.stack',h('h2','Linked questions'),
-        h('p.muted.small',counts+' of '+r.main.length+' primary questions tried · '+missed(r).length+' missed. Study questions use the existing question bank and count towards question history.'),
+        h('p.muted.small',(r.main.length?signal(r)+' · '+missed(r).length+' missed. ':'')+'Study questions use the existing question bank and count towards question history.'),
         r.main.length>0 && bank(r.main,false),r.related.length>0 && bank(r.related,true)),
       h('div.row.between',prev?bookLink(prev,'← §'+prev.section+' '+prev.label):h('span'),
         next?bookLink(next,'§'+next.section+' '+next.label+' →'):h('a',{href:'#book'},'All chapters →'))));
@@ -314,7 +319,7 @@ function createCoverage({h,btn,draw,toast,shuffle,store,tutor,patterns,stats,ses
     return bookLink(r,[
       h('span.bk-number','§'+r.section),h('div.stack',h('b',r.label),
         h('small.muted','Ch. '+r.ch+' · p. '+r.page+(r.rule?' · '+signal(r):'')+
-          (r.terms.length?' · '+r.terms.length+' terms':'')+(linkCount?' · '+linkCount+' patterns':'')+
+          (r.terms.length?' · '+countLabel(r.terms.length,'term'):'')+(linkCount?' · '+countLabel(linkCount,'pattern'):'')+
           (n?' · '+n+' missed':'')+(isRead(r)&&r.rule?' · Read':''))),badge(r)
     ],'.bk-section');
   }
@@ -363,7 +368,7 @@ function createCoverage({h,btn,draw,toast,shuffle,store,tutor,patterns,stats,ses
       const terms=mode==='terms' ? visible.flatMap(r=>r.terms.filter(t=>query.every(k=>searchText([termName(t),...t.aliases].join(' ')).includes(k))).map(t=>({t,r}))) : [];
       const termList=mode==='terms';
       const n=termList?terms.length:visible.length;
-      report.textContent=n?n+(termList?' concepts':' sections')+(termList?' · '+terms.filter(x=>!studied(x.t)).length+' new':''):'No matches. Try another search or filter.';
+      report.textContent=n?countLabel(n,termList?'concept':'section')+(termList?' · '+terms.filter(x=>!studied(x.t)).length+' new':''):'No matches. Try another search or filter.';
       const links=termList && terms.map(({t,r})=>bookLink(r,[h('b',termName(t)),
         h('span.small','Ch. '+r.ch+' §'+r.section+' · '+(studied(t)?stats()[t.id]?.last===false?'Review':'Studied':'New'))],'.bk-concept'));
       panel.replaceChildren(...(termList?links:visible.map(sectionRow)));
