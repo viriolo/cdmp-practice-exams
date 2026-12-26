@@ -128,7 +128,7 @@ function createPatterns({h, btn, draw, store, toast, shuffle, dlg, tutor, BY, se
     const search = h('input',{type:'search',placeholder:'Find a concept, e.g. RPO', 'aria-label':'Find a pattern',oninput:paint});
     const select = h('select',{'aria-label':'Filter patterns',onchange:paint},
       h('option',{value:''},'All topics'),h('option',{value:'retry'},'Retry or used a clue'),
-      h('option',{value:'new'},'Not started'), TOPICS.map(t => h('option',{value:t.name},t.name)));
+      h('option',{value:'new'},'Not started'), [...new Set(pairs.map(p=>p.topic))].map(t=>h('option',{value:t},t)));
     select.value = filter;
     function paint() {
       const words = text => text.toLowerCase().replaceAll('iz','is').replaceAll('modell','model').split(/[^a-z0-9]+/).filter(Boolean);
@@ -150,7 +150,8 @@ function createPatterns({h, btn, draw, store, toast, shuffle, dlg, tutor, BY, se
     paint(); dlg.showModal(); search.focus();
   }
   function backLink(from) {
-    if (/^map\/[a-z0-9/-]+$/.test(from)) return h('a',{href:'#patterns/'+from},'← Back to concept map');
+    if (/^book\/\d+-[\d.]+$/.test(from)) return h('a',{href:'#'+from.replace('-','/')},'← Back to book');
+    if (/^map\/[a-z0-9/.-]+$/.test(from)) return h('a',{href:'#patterns/'+from},'← Back to concept map');
     if (from === 'result') return h('a',{href:'#result'},'← Back to results');
     if (from === 'progress') return h('a',{href:'#progress'},'← Back to progress');
     if (/^tutor\/\d+\/\d+$/.test(from)) return h('a',{href:'#'+from},'← Back to review');
@@ -270,5 +271,5 @@ function createPatterns({h, btn, draw, store, toast, shuffle, dlg, tutor, BY, se
     }
     lesson();
   }
-  return {route, progress, suggestions, inTutor, known, restore, data};
+  return {match, record, route, progress, suggestions, inTutor, known, restore, data};
 }

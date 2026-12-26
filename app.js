@@ -3,6 +3,7 @@
      questions, mock-questions, lessons and mock-d  hold the question bank
      pattern-cases / patterns  compare clues and track unscored case practice
      concept-links / concept-map  connect the pattern lessons and trace workplace cases
+     book-guide / coverage  track section checks independently of exam results
      study-engine / tutor  provide offline lookup, local AI and attempt review
      store         saves progress in this browser (localStorage)
      home / sitting / results / progress  each draw one screen into <main id="app"> */
@@ -141,7 +142,7 @@ function home() {
     h('section.in.lesson-invite',
       h('div', h('h2', 'Guided mock C · 100 untimed questions'),
         h('p.muted', 'Compare your choice with the best answer, explore an example and find the relevant DMBOK pages. You can also review a completed paper.')),
-      h('div.row', h('a.btn', {href:'#patterns/map'}, 'Concept map'), h('a.btn.go', {href:'#tutor'}, 'Open study tutor →'))),
+      h('div.row', h('a.btn', {href:'#book'}, 'Book coverage'), h('a.btn', {href:'#patterns/map'}, 'Concept map'), h('a.btn.go', {href:'#tutor'}, 'Open study tutor →'))),
     h('section.sec.in.stack', { id: 'mock-d' }, h('div.row.between', h('h2', 'Exam simulation'), h('a.small', { href: 'https://cdmp.info/about/', target: '_blank', rel: 'noopener noreferrer' }, 'Official exam blueprint ↗')),
       h('p.muted', 'Full mocks: 100 questions across all 14 topics. Choose one answer per question. Timed mode never pauses and reveals results only after submission.'),
       h('fieldset.seg', h('legend', 'Mode'), [['std', 'Standard · 90 min', 'Strict countdown for full paper'], ['esl', 'ESL · 110 min', 'For eligible non-native English speakers'], ['study', 'Untimed study', 'Feedback after each answer']].map(([v, a, b]) => radio('mode', v, a, b, mode, () => { mode = v; store.set('mode', v); }))),
@@ -228,8 +229,11 @@ const source = q => h('p.small.muted', 'DAMA-DMBOK2 Revised · ' + StudyEngine.f
 const saveBtn = q => { const b = btn('', () => { toggleSaved(q.id); paint(); }); const paint = () => { const on = saved.includes(q.id); b.textContent = on ? '★ Saved' : '☆ Save'; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }; paint(); return b; };
 
 const tutor = createTutor({ h, btn, draw, store, toast, BY, shuffle, begin, timedAttempt: () => timed(S), guidedAttempt: () => S?.title==='Guided mock C', resume: open, saveBtn,
+  bookHelp:q=>coverage.help(q), gapPlan:()=>coverage.plan(), gapCard:()=>coverage.summary('tutor'),
   patternHelp: (q,choice,r) => patterns.inTutor(q,choice,r) });
 const patterns = createPatterns({h, btn, draw, store, toast, shuffle, dlg, tutor, BY, session: () => S, resume: open});
+
+const coverage=createCoverage({h,btn,draw,toast,shuffle,store,tutor,patterns,begin,stats:()=>stats,session:()=>S,resume:open});
 
 function question(focus = false, keep = false) {
   tutor.cancel();
@@ -317,7 +321,7 @@ function results() {
       big && h('p.small', 'Benchmarks: 60% Associate, 70% Practitioner, 80% Master. Practitioner and Master also require specialist exams; Master has experience requirements. This is a practice score, not certification.'),
       !big && h('p.small', 'Study or mini-mock score, not a full timed exam benchmark.'),
       big && h('div.scale', { 'aria-hidden': 'true' }, h('b', width(p)), [60, 70, 80].map(m => h('span', { style: `left:${m}%` }, h('em', m)))), h('div.row', tutor.reviewLink(R,null,'Review with tutor','.sun'), missed.length > 0 && btn(`Retry the ${missed.length} missed`, () => begin('Missed questions', missed, 'study')), btn('Home', () => { location.hash = 'home'; }))))),
-    patterns.suggestions(R),
+    coverage.summary('result',R), patterns.suggestions(R),
     h('section.sec.in.stack', h('h2', 'Score by topic'), h('p.muted', weak.length ? `Reread first: ${weak.slice(0, 3).map(t => `chapter ${t.ch} (${t.name})`).join(', ')}.` : 'No topic fell below 60%.'), h('div.bars.cols', T.map(t => { const [r, n] = R.topics[t.name], x = pct(r, n); return h('div' + (x < PASS ? '.weak' : ''), h('span', t.name), h('span.num', `${r} of ${n}`), h('i', h('b', width(x)))); }))),
     h('section.sec.in.stack', h('h2', 'Review answers'), controls, list));
 }
@@ -333,13 +337,13 @@ function progress() {
       h('div.facts', h('div', h('b.num', `${seen.length}/${QUESTIONS.length}`), 'questions seen'), h('div', h('b.num', seen.filter(isMissed).length), 'to revisit'), h('div', h('b.num', history.length), 'attempts')))),
     h('section.sec.in.stack', h('h2', 'Accuracy by topic'), h('div.bars.cols', topicLevels().map(t => h('div' + (t.p != null && t.p < PASS ? '.weak' : ''), h('span', t.name), h('span.num.muted', t.p == null ? 'not started' : `${t.p}% · ${t.seen} of ${t.total} seen`), h('i', h('b', width(t.p || 0))))))),
     full.length > 0 && h('section.sec.in.stack', h('h2', 'Full timed attempts, oldest to newest'), h('div.trend', full.map(x => { const p = pct(x.right, x.n); return h('div' + (p < PASS ? '.low' : ''), { title: `${x.title}, ${new Date(x.t).toLocaleDateString()}` }, `${p}%`, h('i', { style: `height:${Math.max(3, p * .8)}%` })); })), h('p.muted.small', 'Red bars are below the 60% pass mark.')),
-    patterns.progress(),
+    coverage.summary('progress'), patterns.progress(),
     h('section.sec.in.stack', h('h2', 'Recent attempts'), history.length ? h('ul.hist', history.slice(0, 15).map(x => h('li', h('span', x.title, h('span.muted.small', ` · ${new Date(x.t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`)), h('div.row', h('b.num', `${x.right}/${x.n}`), attempts.has(x.t) && tutor.reviewLink(attempts.get(x.t), null, 'Review with tutor', '.quiet'))))) : h('p.muted', 'Nothing yet.')),
     h('section.sec.in.stack', h('h2', 'Back up your progress'), h('p.muted', 'Progress is saved only in this browser. Download a backup to move it to another phone or computer.'),
-      h('div.row', btn('Download backup', backup), btn('Restore backup', () => file.click()), btn('Clear everything', () => ask('Clear all progress?', 'This removes your scores, saved questions and any attempt in progress from this browser. It cannot be undone.', 'Clear everything', () => { tutor.clear(); patterns.restore({}); ['stats', 'saved', 'history', 'session', 'result'].forEach(store.del); stats = {}; saved = []; history = []; S = null; progress(); toast('Progress cleared.'); })), file)));
+      h('div.row', btn('Download backup', backup), btn('Restore backup', () => file.click()), btn('Clear everything', () => ask('Clear all progress?', 'This removes your scores, saved questions and any attempt in progress from this browser. It cannot be undone.', 'Clear everything', () => { tutor.clear(); patterns.restore({}); coverage.restore({}); ['stats', 'saved', 'history', 'session', 'result'].forEach(store.del); stats = {}; saved = []; history = []; S = null; progress(); toast('Progress cleared.'); })), file)));
 }
 function backup() {
-  const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify({ app: 'cdmp-practice', v: 3, stats, saved, history, reviews: tutor.reviews(), patterns: patterns.data() })], { type: 'application/json' })), download: 'cdmp-progress.json' });
+  const a = h('a', { href: URL.createObjectURL(new Blob([JSON.stringify({ app: 'cdmp-practice', v: 4, stats, saved, history, reviews: tutor.reviews(), patterns: patterns.data(), book: coverage.data() })], { type: 'application/json' })), download: 'cdmp-progress.json' });
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 async function restore(e) {
@@ -347,10 +351,11 @@ async function restore(e) {
     const d = JSON.parse(await e.target.files[0].text());
     if (d.app !== 'cdmp-practice' || !Array.isArray(d.history) || !Array.isArray(d.saved) || !d.stats || typeof d.stats !== 'object'
         || !d.history.every(r => r && typeof r.title === 'string' && Number.isFinite(r.t) && Number.isInteger(r.right) && Number.isInteger(r.n))
+        || (d.book !== undefined && !coverage.known(d.book))
         || (d.patterns !== undefined && !patterns.known(d.patterns))
         || (d.reviews != null && (!Array.isArray(d.reviews) || !d.reviews.every(tutor.valid)))) throw 0;
     ask('Restore this backup?', `It holds ${plural(d.history.length, 'attempt')}. It replaces the progress in this browser.`, 'Restore', () => {
-      tutor.restore(d.reviews); patterns.restore(d.patterns); stats = d.stats; saved = d.saved.filter(id => Object.hasOwn(BY,id)); history = d.history; store.set('stats', stats); store.set('saved', saved); store.set('history', history); progress(); toast('Backup restored.');
+      tutor.restore(d.reviews); patterns.restore(d.patterns); coverage.restore(d.book); stats = d.stats; saved = d.saved.filter(id => Object.hasOwn(BY,id)); history = d.history; store.set('stats', stats); store.set('saved', saved); store.set('history', history); progress(); toast('Backup restored.');
     });
   } catch { toast('That file is not a backup from this app.'); }
   e.target.value = '';
@@ -361,12 +366,13 @@ function route() {
   tutor.cancel();
   const v = location.hash.slice(1) || 'home', isTutor = v === 'tutor' || v.startsWith('tutor/');
   const isPattern = v === 'patterns' || v.startsWith('patterns/');
-  const active = isPattern ? 'patterns' : isTutor ? 'tutor' : v === 'mock-d' ? 'home' : v;
+  const isBook = v==='book' || v.startsWith('book/');
+  const active = isBook ? 'book' : isPattern ? 'patterns' : isTutor ? 'tutor' : v === 'mock-d' ? 'home' : v;
   if (dlg.open) dlg.close();
   if (v !== 'sit' && sitting()) leave();
   if (checkDeadline()) return;
   document.querySelectorAll('.top nav a').forEach(a => a.getAttribute('href') === '#' + active ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
-  if (isPattern) patterns.route(v); else if (isTutor) tutor.route(v); else if (v === 'sit' && S) open(); else if (v === 'result') results(); else if (v === 'progress') progress(); else {
+  if (isBook) coverage.route(v); else if (isPattern) patterns.route(v); else if (isTutor) tutor.route(v); else if (v === 'sit' && S) open(); else if (v === 'result') results(); else if (v === 'progress') progress(); else {
     home();
     if (v === 'mock-d') $('#mock-d')?.scrollIntoView({ block: 'start' });
   }

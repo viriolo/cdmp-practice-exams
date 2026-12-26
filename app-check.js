@@ -27,14 +27,14 @@ function boot(initial = {}, time = 1000000, LanguageModel) {
     Date:class extends Date{static now(){ return now; }}, setInterval(){}, clearInterval(){}, setTimeout(){}, clearTimeout(){},
     addEventListener(){}, console, AbortController, LanguageModel, URL, Blob,
   });
-  vm.runInContext(['questions.js','mock-questions.js','lessons.js','choice-notes.js','mock-d.js','study-engine.js','tutor.js','pattern-cases.js','concept-links.js','concept-map.js','patterns.js'].map(read).join('\n'),C);
+  vm.runInContext(['questions.js','mock-questions.js','lessons.js','choice-notes.js','mock-d.js','book-cases.js','book-guide.js','study-engine.js','tutor.js','pattern-cases.js','concept-links.js','book-patterns.js','concept-map.js','patterns.js','coverage.js'].map(read).join('\n'),C);
   const source = read('app.js').replace(/\nroute\(\);\nif \('serviceWorker'/, `
-globalThis.test = { patterns, tutor, app, restore, progress, weightedPaper, begin, open, route, leave, choose, clearAnswer, flag, go, sheet, submit, finish, checkDeadline, home, results, topicLevels, level, get S(){return S}, get stats(){return stats}, get history(){return history}, get BY(){return BY}, get TOPICS(){return TOPICS} };
+globalThis.test = { coverage, patterns, tutor, app, restore, progress, weightedPaper, begin, open, route, leave, choose, clearAnswer, flag, go, sheet, submit, finish, checkDeadline, home, results, topicLevels, level, get S(){return S}, get stats(){return stats}, get history(){return history}, get BY(){return BY}, get TOPICS(){return TOPICS} };
 route();
 if ('serviceWorker'`);
   vm.runInContext(source,C);
   const click = (name, from=document.querySelector('#dlg')) => {
-    const find = e => e?.nodeType ? (e.name==='button'&&e.children.includes(name)?e:e.children.map(find).find(Boolean)):undefined;
+    const find = e => e?.nodeType ? (e.name==='button'&&(e.children.includes(name)||e.textContent===name)?e:e.children.map(find).find(Boolean)):undefined;
     const b=find(from); assert(b,'button not found: '+name); b.click();
   };
   return { t:C.test, C, data, advance:ms=>now+=ms, click };
@@ -89,13 +89,13 @@ function testPatterns() {
   const match = (node,cls) => items(node).filter(n=>n.className?.split(' ').includes(cls));
   const has = (node,name) => !!getEl(node,n=>n.name===name);
   const click = name => env.click(name,screen);
-  assert.equal(library.length,66);
-  assert.equal(new Set(library.map(p=>p.topic)).size,14);
+  assert.equal(library.length,82);
+  assert.equal(new Set(library.map(p=>p.topic)).size,17);
   for(const pair of library) {
     assert.match(pair.id,/^[a-z-]+$/);
     assert(!pathIds.has(pair.id));pathIds.add(pair.id);
     assert(pair.sides.length===2 && pair.sides[0].name!==pair.sides[1].name);
-    assert(pair.ids.length && new Set(pair.ids).size===pair.ids.length);
+    assert((pair.book || pair.ids.length) && new Set(pair.ids).size===pair.ids.length);
     for(const id of pair.ids) {
       assert(env.t.BY[id],id);mapped.add(id);
     }
@@ -134,20 +134,20 @@ function testPatterns() {
     assert.match(contents(screen),/2 of 4 correct unaided/);
     assert.equal(match(screen,'pattern-recap').length,4);
   }
-  assert.equal(cases.size,264);
+  assert.equal(cases.size,328);
   assert(Object.values(env.t.BY).filter(q=>q.guide).every(q=>mapped.has(q.id)));
-  assert.equal(mapped.size,310);
+  assert.equal(mapped.size,323);
   assert.equal(env.t.S,null);
   assert.equal(env.t.history.length,0);
   assert.equal(Object.keys(env.t.stats).length,0);
   const back=boot(Object.fromEntries(env.data));
-  assert.match(contents(visit(back,'progress')),/132 of 264 correct unaided/);
+  assert.match(contents(visit(back,'progress')),/164 of 328 correct unaided/);
   const home=visit(back,'patterns');
   back.click('Browse patterns',home);
   const dlg=back.C.document.querySelector('#dlg');
   const search=getEl(dlg,n=>n.attrs.type==='search');
   const picker=getEl(dlg,n=>n.name==='select');
-  assert.equal(match(dlg,'pattern-list-item').length,66);
+  assert.equal(match(dlg,'pattern-list-item').length,82);
   search.value='RPO';search.input();
   assert.equal(match(dlg,'pattern-list-item').length,1);
   search.value='';picker.value='Data Ethics';picker.change();
@@ -179,7 +179,7 @@ function testPatterns() {
   assert(!back.t.patterns.known({recovery:[9,1,3,2]}));
   assert(!back.t.patterns.known({recovery:[3,1]}));
   assert(back.t.patterns.known({recovery:[0,1,2,3]}));
-  console.log('Patterns passed: 66 comparisons, 264 unique cases, 310 question links, hint and unaided outcomes, search, filters, mixed practice and persistence.');
+  console.log('Patterns passed: 82 comparisons, 328 unique cases, 323 question links, hint and unaided outcomes, search, filters, mixed practice and persistence.');
 }
 testPatterns();
 
@@ -225,8 +225,8 @@ function testConceptMap() {
       directed++;
     }
   }
-  assert.equal(seen.size,nodes.size);assert.equal(seen.size,117);
-  assert.equal(directed,320);assert.equal(comparisons,132);
+  assert.equal(seen.size,nodes.size);assert.equal(seen.size,149);
+  assert.equal(directed,412);assert.equal(comparisons,164);
   // Routes between any two concepts use only real edges and reverse exactly.
   for (const a of nodes.values()) for (const b of nodes.values()) if (a.id<b.id) {
     const path=between(a,b);
@@ -245,7 +245,7 @@ function testConceptMap() {
   env.t.patterns.restore({recovery:[3,3,2,3]});
   go('');
   env.click('Find a concept',screen);
-  assert.equal(search('').length,117);
+  assert.equal(search('').length,149);
   assert.equal(search('RPO').length,1);
   assert.equal(search('authorization').length,1);
   search('');
@@ -255,7 +255,7 @@ function testConceptMap() {
   env.click('Close');
   go('/business-glossary/data-standard/progress');
   env.click('Connect two concepts',screen);
-  assert.equal(search('').length,116);
+  assert.equal(search('').length,148);
   const choice=search('accuracy')[0];
   assert.equal(choice.attrs.href,'#patterns/map/path/business-glossary/accuracy/progress');
   choice.click();assert(!dlg.open);
@@ -279,10 +279,129 @@ function testConceptMap() {
     assert(getEl(screen,n=>n.attrs.href==='#patterns/map'+route));
     steps++;
   }
-  assert.equal(stories.length,4);assert.equal(steps,19);
-  console.log('Map passed: 117 concepts, 160 two-way links, all 6,786 routes, search, practice filter, references and 19 steps in 4 workplace cases.');
+  assert.equal(stories.length,5);assert.equal(steps,26);
+  console.log('Map passed: 149 concepts, 206 two-way links, all 11,026 routes, search, practice filter, references and 26 steps in 5 workplace cases.');
 }
 testConceptMap();
+function testBook(){
+  const env=boot(),{coverage,app}=env.t;
+  const {rows}=coverage, sections=rows.filter(r=>r.rule);
+  const B=vm.runInContext('BookGuide',env.C), E=vm.runInContext('StudyEngine',env.C);
+  const items=n=>n?.nodeType?[n,...n.children.flatMap(items)]:[];
+  const match=(root,cls)=>items(root).filter(n=>n.className?.split(' ').includes(cls));
+  const links=(root,href)=>getEl(root,n=>n.attrs.href===href);
+  const show=path=>visit(env,'book'+path);
+  const has=(n,k)=>!!byClass(n,k);
+  const go=href=>visit(env,href.slice(1));
+  const answered=()=>Object.values(coverage.data()).filter(x=>x.outcome).length;
+  assert.equal(rows.length,449);
+  assert.equal(new Set(rows.map(r=>r.id)).size,449);
+  assert.equal(sections.length,432);
+  assert.equal(new Set(sections.map(r=>r.situation)).size,432);
+  assert.equal(rows.flatMap(r=>r.terms).length,169);
+  const primary=rows.flatMap(r=>r.main.map(q=>q.id));
+  assert.equal(primary.length,730);assert.equal(new Set(primary).size,730);
+  assert.equal(new Set(rows.filter(r=>r.links.length).map(r=>r.ch)).size,17);
+  assert.equal(match(show(''),'bk-chapter').length,17);
+  assert.equal(match(app,'bk-strip').flatMap(i=>i.children).length,432);
+  for(const {ch,rows:entries} of B.chapters){
+    const view=show('/'+ch);
+    assert.equal(match(view,'bk-section').length,entries.length);
+    assert.equal(match(view,'bk-badge').length,entries.length);
+  }
+  assert.equal(coverage.queue().length,5);
+  const selected=coverage.queue().map(t=>t.r.id);
+  assert.deepEqual(coverage.queue().map(t=>t.r.id),selected);
+  assert.equal(new Set(coverage.queue().map(t=>t.r.ch)).size,5);
+  // Reading, marking and searching do not award a correct answer.
+  show('/14/3.2');env.click('Mark read',app);
+  assert.equal(coverage.data()['14-3.2'].read,true);assert.equal(answered(),0);
+  assert(contents(app).includes('PDF 496'));
+  const deep=match(app,'bk-pair')[0].children[1].attrs.href;
+  go(deep);assert(links(app,'#book/14/3.2'));
+  show('/13/1.3');
+  const firstTerm=byClass(app,'bk-term');env.click('Mark studied',firstTerm);
+  assert(contents(firstTerm).includes('Studied'));
+  assert(coverage.known(coverage.data()));
+  show('');
+  const input=getEl(app,n=>n.attrs.type==='search'),filter=getEl(app,n=>n.name==='select');
+  input.value='Hadoop';input.input();assert(links(app,'#book/14/3.2'));
+  input.value='Ch. 15';input.input();assert.equal(match(app,'bk-section').length,21);
+  input.value='';filter.value='terms';filter.change();
+  assert.equal(match(app,'bk-concept').length,169);
+  filter.value='unseen';filter.change();assert.equal(match(app,'bk-section').length,430);
+  env.click('Clear',app);assert.equal(match(app,'bk-chapter').length,17);
+  assert.equal(E.reply('What is Hadoop?').refs[0].page,492);
+  assert.equal(E.reply('Where is adoption measurement in the book?').refs[0].page,530);
+  assert.equal(E.reply('Explain Kotter').refs[0].page,545);
+  // All references including the 17 further reading entries. Then exercise every option set.
+  let i=0;
+  for(const r of rows) {
+    const ref=E.locationFor(r.ref);
+    assert.equal(ref.ch,r.ch);assert.equal(ref.pdf,r.page+4);assert.equal(ref.section,'§'+r.section);
+    assert(r.page>=19 && r.page<=575);
+    show('/'+r.ch+'/'+r.section);
+    assert(has(app,'ref-title'));assert(contents(app).includes(r.label));
+    if(!r.rule){assert(!links(app,'#book/check/'+r.id));continue;}
+    assert(links(app,'#book/check/'+r.id));
+    assert.match(r.situation,/^[^*]*\*[^*]+\*[^*]*$/);
+    assert(r.peers.length>=2 && !r.peers.includes(r.id) && new Set(r.peers).size===r.peers.length);
+    for(const id of r.peers)assert(B.byId.get(id).rule && B.byId.get(id).ch===r.ch);
+    show('/check/'+r.id);
+    assert(!getEl(app,n=>n.name==='mark'));
+    assert(contents(app).includes(r.situation.replaceAll('*','')));
+    const opts=match(app,'pattern-option');
+    assert.equal(opts.length,3);
+    const right=opts.find(o=>contents(o).endsWith(' '+r.label)),wrong=opts.find(o=>o!==right);
+    assert(right,r.id);
+    if(i===1)env.click('Show the clue',app);
+    const chosen=i===0?wrong:right;
+    chosen.click();wrong.click();
+    assert.equal(coverage.data()[r.id].outcome,i===0?1:i===1?2:3);
+    assert(contents(byClass(app,'pattern-note')).includes(r.rule));
+    assert(has(app,'reading'));assert(has(app,'ask-panel'));
+    assert.equal(match(app,'bk-other').length,2);
+    env.click('See results',app);
+    assert(links(app,'#book/'+r.ch+'/'+r.section));
+    i++;
+  }
+  assert.equal(i,432);assert.equal(coverage.queue('new').length,0);
+  assert.equal(coverage.queue('retry').length,2);
+  assert.equal(coverage.queue()[0].r.ch,1);
+  assert.equal(coverage.data()['14-3.2'].read,true);
+  assert.equal(env.t.S,null);assert.equal(env.t.history.length,0);
+  assert.equal(Object.keys(env.t.stats).length,0);
+  const back=boot(Object.fromEntries(env.data));
+  assert.match(contents(visit(back,'book')),/432 \/ 432 tried/);
+  assert.equal(back.t.coverage.queue('retry').length,2);
+  for(const corrupt of [{'18-1':{read:true}},{'7-1':{outcome:-1}},{'4-1':{time:-1}},
+    {'1-5':{outcome:3}},{'5-1':{read:'yes'}},{'term/unknown':{}},[]])assert(!coverage.known(corrupt));
+  // Timed lock applies equally to all deep links.
+  for(const path of ['book','book/16','book/14/3.2','book/check/15-2.3','book/practice','book/retry','book/new']){
+    const locked=visit(y,path);
+    assert.match(contents(locked),/Timed exam in progress/);assert(!has(locked,'bk-question'));
+  }
+  const test=boot(), t=test.t;
+  t.begin('Gap check',['L-023','L-024','MD-083'],'study');
+  visit(test,'sit');t.go(t.S.ids.indexOf('L-023'));t.choose(t.BY['L-023'].opts.indexOf('Consistency'));
+  const saved=JSON.stringify(t.S.ans);
+  visit(test,'book/practice');byClass(t.app,'pattern-option').click();
+  assert.equal(JSON.stringify(t.S.ans),saved);assert.equal(t.history.length,0);
+  visit(test,'sit');t.finish();visit(test,'result');
+  assert(links(t.app,'#book/result'));
+  const follow=t.coverage.queue('result',null,t.tutor.reviews()[0]);
+  assert(follow.length && follow.every(x=>x.r.ch===13));assert.equal(follow[0].p.id,'consistency-accuracy');
+  visit(test,'book/result');
+  const record=JSON.stringify(t.stats);
+  byClass(t.app,'pattern-option').click();
+  assert(Object.keys(t.patterns.data()).length>0);
+  assert.equal(JSON.stringify(t.stats),record);
+  visit(test,'tutor');test.click('What should I study next?',t.app);
+  assert(contents(byClass(t.app,'dialogue')).includes('saved exam history'));
+  assert(links(byClass(t.app,'dialogue'),'#book/practice'));
+  console.log('Book passed: 449 entries, all 432 checks, 169 terms, 730 primary locations, tutor recommendations, progress, lock and study-session safety.');
+}
+testBook();
 
 const wait = () => new Promise(resolve=>setImmediate(resolve));
 (async()=>{
@@ -404,17 +523,26 @@ const wait = () => new Promise(resolve=>setImmediate(resolve));
   pv('progress');
   const manual={app:'cdmp-practice',v:3,history:[],stats:{},saved:[],reviews:[],patterns:{recovery:[3,2,1,0]}};
   const importFile = d => pt.restore({target:{files:[{text:async()=>JSON.stringify(d)}]}});
+  const v4={...manual,v:4,book:{'15-2.3':{outcome:2,read:true,time:12345},'term/Accuracy':{read:true}}};
+  await importFile(v4);patternEnv.click('Restore');
+  assert.equal(pt.coverage.data()['15-2.3'].outcome,2);
+  assert(pt.coverage.data()['term/Accuracy'].read);
+  await importFile({...v4,book:{'15-2.3':{outcome:9}}});
+  assert(!patternEnv.C.document.querySelector('#dlg').open);
+  assert.equal(pt.coverage.data()['15-2.3'].outcome,2);
   await importFile(manual);
   patternEnv.click('Restore');
-  assert.match(contents(ps),/1 of 264 correct unaided/);
+  assert(!patternEnv.data.has('cdmp:book'));
+  assert.match(contents(ps),/1 of 328 correct unaided/);
   await importFile({...manual,patterns:{recovery:[3,3,4,3]}});
   assert(!patternEnv.C.document.querySelector('#dlg').open);
   assert.equal(pt.patterns.data().recovery[2],1);
   await importFile(data);patternEnv.click('Restore');
   assert(!patternEnv.data.has('cdmp:patterns'));
-  pt.patterns.restore(manual.patterns);
+  pt.patterns.restore(manual.patterns); pt.coverage.restore(v4.book);
   patternEnv.click('Clear everything',ps);patternEnv.click('Clear everything');
   assert(!patternEnv.data.has('cdmp:patterns'));
+  assert(!patternEnv.data.has('cdmp:book'));
   pv('patterns/unknown');assert(byClass(ps,'pattern-pair'));
   const protectedView=visit(y,'patterns/recovery');
   assert.match(contents(protectedView),/Timed exam in progress/);

@@ -2,7 +2,7 @@
 const fs = require('fs');
 const assert = require('node:assert/strict');
 const { TOPICS, QUESTIONS, GUIDED, TERMS, CONCEPTS, CHOICE_NOTES, StudyEngine } = new Function(
-  ['questions.js', 'mock-questions.js', 'lessons.js', 'choice-notes.js', 'mock-d.js', 'study-engine.js'].map(f => fs.readFileSync(__dirname + '/' + f, 'utf8')).join('\n') +
+  ['questions.js', 'mock-questions.js', 'lessons.js', 'choice-notes.js', 'mock-d.js', 'book-cases.js','book-guide.js','study-engine.js'].map(f => fs.readFileSync(__dirname + '/' + f, 'utf8')).join('\n') +
   ';return { TOPICS, QUESTIONS, GUIDED, TERMS, CONCEPTS, CHOICE_NOTES, StudyEngine }'
 )();
 const officialWeights = [11, 11, 11, 11, 10, 10, 6, 6, 6, 6, 6, 2, 2, 2];

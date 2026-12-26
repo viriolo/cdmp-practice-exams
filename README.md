@@ -2,24 +2,34 @@
 
 [Practise for Data Management Fundamentals](https://viriolo.github.io/cdmp-practice-exams/) or [open the study tutor](https://viriolo.github.io/cdmp-practice-exams/#tutor).
 
+## [Check your book coverage](https://viriolo.github.io/cdmp-practice-exams/#book)
+
+**Book** groups the numbered entries in the contents of DAMA-DMBOK2 Revised (2024) by chapter and printed page. The 432 learning sections each have one original scenario. The 17 further-reading lists have page links only. Study labels highlight one idea per section. Deeper headings, figures and tables sit within their parent sections. One correct response is evidence about that case, not mastery of an entire section.
+
+- Use **Practise my gaps** to try up to five cases selected from saved mistakes, answers needing clues and new material. The tutor can also respond to “What should I study next?” The recommendations work offline, without a model. They draw from written cases and shuffle the choices. A recent missed answer can lead to a different pattern exercise. A missed bank question without a pattern points to its main reading section.
+- Choose **New cases only** for unattempted section checks, or open a chapter such as [maturity assessment](https://viriolo.github.io/cdmp-practice-exams/#book/15). After an answer, compare the other scenarios, ask the tutor or follow the reading pointer. Try [distributed processing](https://viriolo.github.io/cdmp-practice-exams/#book/14/3.2).
+- Search by study label or term. **Tutor concepts** lists the 169 glossary entries. You can mark individual terms studied and sections read. A secondary reference does not count as study. A primary reading points to the relevant part of the book, which may contain many distinct concepts. Older references with no section use the printed page to locate a nearby entry.
+- The dashboard distinguishes section checks from pattern results and scored questions. Coverage exercises do not change mock grades. Starting a linked bank question opens the regular study flow. Exam weights are unchanged. Chapters 15–17 supply context across topics. All book aids are locked during a timed attempt.
+- Book state and answers stay in browser storage. Backup version 4 includes book progress and accepts previous backups. A restore replaces local progress, including any newer fields missing from the imported backup. The PDF is neither embedded nor uploaded.
+
 ## [Explore the concept map](https://viriolo.github.io/cdmp-practice-exams/#patterns/map)
 
-The map links 117 concepts from the pattern lessons. Solid lines compare ideas that are easy to confuse. Dashed lines show how two ideas work together. Choose a branch to read a workplace example and find the relevant pages in DAMA-DMBOK2 Revised. **Explore** moves the selected concept to the centre.
+The map links 149 concepts from the pattern lessons. Solid lines compare ideas that are easy to confuse. Dashed lines show how two ideas work together. Choose a branch to read a workplace example and find the relevant pages in DAMA-DMBOK2 Revised. **Explore** moves the selected concept to the centre.
 
 - Use **Find a concept** to search by name, acronym or topic. **Needs practice** shows concepts from cases you missed or answered with a clue.
 - Use **Connect two concepts** to trace a route from the centre to another concept. Try [Business glossary → Data standard → Validity → Accuracy](https://viriolo.github.io/cdmp-practice-exams/#patterns/map/path/business-glossary/accuracy). Open any link to see what connects those two ideas.
-- Choose **Follow a workplace case** to work through a [misdirected delivery](https://viriolo.github.io/cdmp-practice-exams/#patterns/map/case/delivery/0), a system outage, an invoice counted incorrectly or a change in staff permissions.
+- Choose **Follow a workplace case** to work through a [misdirected delivery](https://viriolo.github.io/cdmp-practice-exams/#patterns/map/case/delivery/0), a system outage, an invoice counted incorrectly a change in staff permissions or [a clinic where training did not change behaviour](https://viriolo.github.io/cdmp-practice-exams/#patterns/map/case/adoption/0).
 
 These connections are teaching examples. A route shows one way to relate concepts and does not imply a hierarchy or a sequence of causes. The map works offline after the app is cached. It uses existing local practice results and stays locked during timed attempts.
 
 ## [Learn by patterns](https://viriolo.github.io/cdmp-practice-exams/#patterns)
 
-Open **Patterns** to compare two versions of one workplace situation. The highlighted detail explains why the concept changes. **Browse patterns** searches 66 comparisons across the 14 topics. Each comparison has a reading link for the relevant DMBOK section.
+Open **Patterns** to compare two versions of one workplace situation. The highlighted detail explains why the concept changes. **Browse patterns** searches 82 comparisons across all 17 chapters. Each comparison has a reading link for the relevant DMBOK section.
 
 - **Try 4 cases** tests the same distinction in different settings. Choose a concept, or select **Show the clue** first. The feedback contrasts both rules.
 - **Mix 5 patterns** draws one case from each of five comparisons and favours recent exam mistakes and cases that still need work. **Retry weak cases** revisits mistakes and answers that required a clue.
-- Each of the 264 practice cases keeps its latest outcome in this browser. Progress separates correct unaided answers, correct answers with a clue and mistakes. These exercises leave exam scores, the active session and topic accuracy unchanged. Progress backups include the outcomes. Restoring an older backup without them clears them.
-- There are direct links from 310 questions, including all 100 in Guided mock C. Other questions point to the topic. Results suggest comparisons for linked mistakes. The Patterns page uses the latest submitted answer per question in the 15 stored reviews, ignores blanks and prioritises repeated trouble. Pattern practice stays locked while a timed attempt is running.
+- Each of the 328 practice cases keeps its latest outcome in this browser. Progress separates correct unaided answers, correct answers with a clue and mistakes. These exercises leave exam scores, the active session and topic accuracy unchanged. Progress backups include the outcomes. Restoring an older backup without them clears them.
+- There are direct links from 323 questions, including all 100 in Guided mock C. Other questions point to the topic. Results suggest comparisons for linked mistakes. The Patterns page uses the latest submitted answer per question in the 15 stored reviews, ignores blanks and prioritises repeated trouble. Pattern practice stays locked while a timed attempt is running.
 
 ## [Mock D · Workplace scenarios](https://viriolo.github.io/cdmp-practice-exams/#mock-d)
 
@@ -67,6 +77,10 @@ GitHub Pages serves these files directly. No build step is required.
 | concept-links.js | Directional labels, examples for 94 additional connections and four guided cases |
 | concept-map.js | Interactive diagram, route search and book links |
 | patterns.js | Contrast lessons, practice, recommendations and local outcomes |
+| book-cases.js | Section locators, recognition cases and explanations |
+| book-guide.js | Index, related choices and tutor aliases |
+| book-patterns.js | Additional comparisons, transfer cases, map edges and a guided change case |
+| coverage.js | Dashboard, lesson navigation, adaptive practice and book progress |
 | app.js | Exam modes, scoring, navigation and progress |
 | sw.js | Versioned offline assets |
 

@@ -1,5 +1,5 @@
 // Tutor views share the app's local state. Chat and selected PDF stay in this tab.
-function createTutor({ h, btn, draw, store, toast, BY, shuffle, begin, timedAttempt, guidedAttempt, resume, saveBtn, patternHelp }) {
+function createTutor({ h, btn, draw, store, toast, BY, shuffle, begin, timedAttempt, guidedAttempt, resume, saveBtn, patternHelp, bookHelp, gapPlan, gapCard }) {
   const E = StudyEngine, letters = 'ABCDE', limit = 15;
   const grade = (s,id) => s.ans[id] == null ? 'Unanswered' : s.ans[id] === BY[id].a ? 'Correct' : 'Incorrect';
   const valid = r => r && Number.isFinite(r.t) && typeof r.title==='string' && Number.isInteger(r.n) &&
@@ -123,14 +123,14 @@ function createTutor({ h, btn, draw, store, toast, BY, shuffle, begin, timedAtte
     let prior=ctx?.q, busy=false;
     async function send(input) {
       input=input.trim(); if(!input || busy || timedAttempt())return;
-      const guide=E.reply(input,ctx,prior);
+      const guide=(!ctx && /\b(gaps?|weakness(?:es)?|weak (?:areas?|topics?)|what (?:should|can) i (?:study|practise|practice|review)|study next|targeted practice)\b/i.test(input) && gapPlan()) || E.reply(input,ctx,prior);
       if(guide.focus)prior=guide.focus;
       entry.value=''; busy=true; ask.disabled=true;
       const content=h('div.chat-body','Looking up your question…');
       const turn=h('div.turn',h('p.learner',input),content);
       log.append(turn);
       let body=guide.body,label='Study guide';
-      if(aiEnabled && (guide.refs.length || ctx)) {
+      if(!guide.link && aiEnabled && (guide.refs.length || ctx)) {
         cancel(); const controller=new AbortController(); activeGeneration=controller;
         const timeout=setTimeout(()=>controller.abort(),45000);
         stop.hidden=false;content.textContent='Preparing an explanation on this device…';
@@ -144,12 +144,14 @@ function createTutor({ h, btn, draw, store, toast, BY, shuffle, begin, timedAtte
       memory.push({question:input,answer:body.slice(0,650)}); if(memory.length>2)memory.shift();
       const refs=(guide.refs.length ? guide.refs : ctx && aiEnabled ? E.references(ctx.q) : []).map(reference);
       content.replaceChildren(h('strong.small',label),h('p.response',body),...refs);
+      if (guide.link) content.append(guide.link);
+      else if (guide.focus?.book) content.append(h('a',{href:'#book/'+guide.focus.book.replace('-','/')},'Open section →'));
       ask.disabled=false;busy=false;
       if(log.children.length>6)log.firstElementChild.remove();
       turn.scrollIntoView?.({block:'nearest'});
     }
     entry.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();send(entry.value);}});
-    const prompts=ctx?['Explain simply','Why my answer?','Give me an example','Where in the book?']:['Accuracy vs validity','What is data lineage?','Explain Type 2'];
+    const prompts=ctx?['Explain simply','Why my answer?','Give me an example','Where in the book?']:['Accuracy vs validity','What is data lineage?','Explain Type 2','What should I study next?'];
     return h('div.ask-panel', h('h3',ctx?'Ask a follow-up':'Ask the study tutor'),
       h('div.prompt-list',prompts.map(t=>btn(t,()=>send(t),'.chip'))),log,
       h('div.ask-line',entry,h('div.stack',ask,stop)),modelControl());
@@ -195,7 +197,7 @@ function createTutor({ h, btn, draw, store, toast, BY, shuffle, begin, timedAtte
         l.negative && h('p',h('strong','Watch the wording. '),'Look for the exception or the least accurate statement.'),
         h('p',l.definition),
         l.clue && h('p',h('b','Key clue. '),l.clue)),
-      patternHelp(q,choice,result),
+      patternHelp(q,choice,result),bookHelp(q),
       h('details.tutor-details',h('summary','How this fits into '+q.topic),h('p',domain.why),h('p',domain.example),reference(E.references(domain)[0])),
       h('details.tutor-details',h('summary','Compare answer choices'),h('div.row',controls),compare),
       h('details.tutor-details',h('summary',q.guide || q.mock?'See another example':'See a related example'),
@@ -227,7 +229,7 @@ function createTutor({ h, btn, draw, store, toast, BY, shuffle, begin, timedAtte
         h('p','100 untimed questions. Learn from each answer and find the relevant pages in the book.'),
         h('div',guidedButton())),h('section.stack',h('h2','Learn by patterns'),
           h('p','Compare two similar cases. Find the detail that changes the answer, then try it in a different setting.'),
-          h('div',h('a.btn.go',{href:'#patterns'},'Explore patterns'))),recordsView()),
+          h('div',h('a.btn.go',{href:'#patterns'},'Explore patterns'))),gapCard(),recordsView()),
         h('section.ask-home.stack',chat(),sources([])))));
   }
   function review(r,target) {
@@ -270,5 +272,5 @@ function createTutor({ h, btn, draw, store, toast, BY, shuffle, begin, timedAtte
     const [,key,target]=hash.split('/'), rec=archive.find(r=>String(r.t)===key);
     if(rec) review(rec,/^\d+$/.test(target) ? Number(target) : 0);else hub();
   }
-  return { startGuided, guidedButton, panel, sources, route, remember, reviews, restore, clear, cancel, reviewLink, valid };
+  return { chat, startGuided, guidedButton, panel, sources, route, remember, reviews, restore, clear, cancel, reviewLink, valid };
 }

@@ -1,4 +1,4 @@
-// The 66 contrast lessons and the additional links form one navigable graph.
+// The contrast lessons and the additional links form one navigable graph.
 // Each view shows a neighbourhood. All diagram labels and actions are ordinary HTML.
 const ConceptMap = (() => {
   const nodes = new Map();
@@ -27,7 +27,7 @@ const ConceptMap = (() => {
   }
   const origin = source => {
     const raw = (source||'').replace(/^map\/(?:(?:case|path)\/)?[^/]+\/[^/]+\/?/,'');
-    return /^(result|progress|sit|tutor\/\d+\/\d+)$/.test(raw) ? raw : '';
+    return /^(result|progress|sit|book\/\d+-[\d.]+|tutor\/\d+\/\d+)$/.test(raw) ? raw : '';
   };
   const suffix = from => origin(from)?'/'+origin(from):'';
   const href = (node,to,from) => '#patterns/map/'+node.id+'/'+to.id+suffix(from);
@@ -91,7 +91,7 @@ const ConceptMap = (() => {
       const search=h('input',{type:'search','aria-label':'Find a concept',placeholder:'Search for a concept or acronym',oninput:paint});
       const filter=h('select',{'aria-label':'Choose a topic',onchange:paint},
         h('option',{value:''},'All topics'),h('option',{value:'retry'},'Needs practice'),
-        TOPICS.map(t=>h('option',{value:t.name},t.name)));
+        [...new Set(PATTERNS.map(p=>p.topic))].map(t=>h('option',{value:t},t)));
       const terms=s=>s.toLowerCase().replaceAll('iz','is').replaceAll('modell','model').split(/[^a-z0-9]+/).filter(Boolean);
       const ordered=[...nodes.values()].filter(n=>!connecting || n!==node).sort((a,b)=>a.name.localeCompare(b.name,'en'));
       function paint() {
@@ -245,5 +245,5 @@ const ConceptMap = (() => {
     }
     return {show,mapLink};
   }
-  return {create,nodes,forPair,between};
+  return {create,nodes,forPair,between,keyFor};
 })();

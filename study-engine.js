@@ -8,6 +8,10 @@ const StudyEngine = (() => {
     'Metadata Management', 'Data Quality Management', 'Big Data and Data Science', 'Data Management Maturity Assessment',
     'Data Management Organization and Role Expectations', 'Data Management and Organizational Change Management'];
   function locationFor(key) {
+    if (typeof key==='string' && key.startsWith('book/')) {
+      const {ch,section,page,label}=BookGuide.byId.get(key.slice(5));
+      return {ch,chapter:chapters[ch-1],section:'§'+section,page,pdf:page+4,label};
+    }
     const page = parseInt(key, 10), ch = chapterStarts.filter(n => n <= page).length;
     const [section, label] = READINGS[key] || ['', ''];
     return { page, pdf:page + 4, ch, chapter:chapters[ch - 1],
@@ -91,6 +95,10 @@ const StudyEngine = (() => {
     if (vocabulary.some(d=>d.opts[d.a] === title)) continue;
     vocabulary.push({...item,aliases:aliasById[id]||[]});
   }
+  const dictionary = vocabulary.slice();
+  for (const card of BookGuide.cards) {
+    if (!dictionary.some(entry=>normal(entry.opts[entry.a])===normal(card.q))) vocabulary.push(card);
+  }
   const phrases = vocabulary.flatMap(item=>[item.opts[item.a],...item.aliases].map(name=>[normal(name),item]))
     .sort((a,b)=>b[0].length-a[0].length);
   function concepts(text) {
@@ -108,6 +116,7 @@ const StudyEngine = (() => {
   const definitionFor = item => item.guide ? TERMS[item.choices[item.a]][1] : item.why;
   const describe = item => [item.opts[item.a],definitionFor(item),item.example].filter(Boolean).join('\n');
   function contextFor(q) {
+    if (q.book) return BookGuide.cards.find(d=>d.book===BookGuide.byId.get(q.book).ch+'-1');
     const key=TOPIC_KEYS[TOPICS.findIndex(t=>t.name===q.topic)];
     return core.find(d=>d.q===key);
   }
@@ -136,7 +145,8 @@ const StudyEngine = (() => {
     let contrast = '';
     if (choice == null) contrast = 'You left this unanswered. Look for the condition that separates the best choice from the other options.';
     else if (choice !== q.a) {
-      if (q.guide) contrast = TERMS[q.choices[choice]][1];
+      if (q.book) contrast = q.contrasts[choice];
+      else if (q.guide) contrast = TERMS[q.choices[choice]][1];
       else if (q.mock) contrast = CHOICE_NOTES[q.id][choice - (choice>q.a ? 1 : 0)];
       else {
         const match = termMatch(q.opts[choice]);
@@ -161,6 +171,8 @@ const StudyEngine = (() => {
     const isExample = /\b(examples?|scenario|illustrate|real life|analogy)\b/.test(text);
     const pointer = /\b(book|pages?|where|chapter|section|dmbok2?|references|pdf|read more|look it up|source)\b/.test(text) || /\breference\b(?! data| list| and master)/.test(text);
     const contextual = /\b(my|wrong|picked|chose|missed|instead|here|this question|right answer|correct answer|not correct|incorrect|this answer|clue|this option|my choice)\b/.test(text);
+    if (direct && order['ABCDE'.indexOf(direct[1].toUpperCase())]===undefined)
+      return {body:'Choose an option from A to '+ 'ABCDE'[order.length-1]+'.',refs,focus:q};
     if (direct) {
       const label = direct[1].toUpperCase(), option = order['ABCDE'.indexOf(label)], l = lesson(q,option);
       const prefix = label + ' · ' + q.opts[option];
@@ -215,5 +227,5 @@ const StudyEngine = (() => {
   function unique(refs) {
     return refs.filter((r,i)=>refs.findIndex(x=>formatRef(x)===formatRef(r))===i);
   }
-  return { references, formatRef, locationFor, lesson, exampleFor, guidedFor, definitionFor, search, reply, contextFor };
+  return { dictionary, references, formatRef, locationFor, lesson, exampleFor, guidedFor, definitionFor, search, reply, contextFor };
 })();
